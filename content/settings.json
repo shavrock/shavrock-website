@@ -7,8 +7,8 @@
   "headerCtaUrl": "/tour/",
   "announcement": {
     "enabled": true,
-    "text": "New album “Hope Found Me” — stream it now",
-    "url": "/music/"
+    "text": "Live Dec 13 at MMAE, Baltimore — get tickets",
+    "url": "https://mmae.org/event/shavrock-december-2026/"
   },
   "theme": {
     "bg": "#07050d",

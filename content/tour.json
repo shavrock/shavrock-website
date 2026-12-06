@@ -11,6 +11,18 @@
       "ticketUrl": "https://www.eventbrite.com/e/shavrock-concert-tickets-1993796052665",
       "status": "onsale",
       "notes": ""
+    },
+    {
+      "date": "2026-12-13",
+      "time": "19:30",
+      "venue": "Katz Jewish Music Center at MMAE",
+      "city": "Baltimore",
+      "region": "MD",
+      "country": "",
+      "address": "7000 Rockland Hills Drive, Baltimore, MD 21209",
+      "ticketUrl": "https://mmae.org/event/shavrock-december-2026/",
+      "status": "onsale",
+      "notes": "$20 advance / $25 at the door · BYOB"
     }
   ]
 }
