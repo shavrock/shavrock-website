@@ -11,7 +11,7 @@
           "height": "full",
           "image": "/uploads/band-photo.jpg",
           "showLogo": true,
-          "eyebrow": "Rock from Baltimore",
+          "eyebrow": "",
           "heading": "",
           "subheading": "Big harmonies. Soulful solos. Songs of hope.",
           "buttons": [
@@ -27,7 +27,8 @@
             }
           ],
           "hidden": false,
-          "focus": "top"
+          "focus": "top",
+          "cutout": "/uploads/band-photo-cutout.webp"
         },
         {
           "type": "video",

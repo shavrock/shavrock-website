@@ -119,6 +119,12 @@ collections:
             widget: boolean
             default: false
             required: false
+          - name: cutout
+            label: '3D effect: cut-out of the band (optional)'
+            widget: image
+            required: false
+            choose_url: true
+            hint: A transparent PNG/WebP of just the band, cut from the SAME background photo. The logo then appears behind the band and in front of the background (full-screen banner only).
           - name: eyebrow
             label: Small text above heading
             widget: string
