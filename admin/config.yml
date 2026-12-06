@@ -2,7 +2,7 @@
 # Docs: https://sveltiacms.app/en/docs
 backend:
   name: github
-  repo: OWNER/REPO
+  repo: shavrockband/shavrock-website
   branch: main
   commit_messages:
     create: Create {{collection}} “{{slug}}”
