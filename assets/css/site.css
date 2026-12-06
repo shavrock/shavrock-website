@@ -338,3 +338,14 @@ input[type=date]{color-scheme:dark}
 .yt-play{position:absolute;left:50%;top:50%;width:78px;height:54px;margin:-27px 0 0 -39px;border-radius:14px;background:#ff0033;box-shadow:0 8px 30px rgba(0,0,0,.5);transition:transform .2s}
 .yt-play::after{content:"";position:absolute;left:31px;top:15px;border-style:solid;border-width:12px 0 12px 20px;border-color:transparent transparent transparent #fff}
 .yt-facade:hover .yt-play{transform:scale(1.08)}
+/* Phones: show the whole band (all four members) instead of cropping the sides.
+   Logo on top, full-width photo in the middle, text and buttons underneath. */
+@media (max-width:700px){
+  .hero-full{min-height:max(calc(100svh - var(--hdr)),calc(var(--hdr) + 125px + 87vw + 250px))}
+  .hero-full::before{background-size:130% auto;background-position:54% calc(var(--hdr) + 125px);background-color:var(--bg);animation:none;transform:none}
+  .hero-full::after{background:
+    linear-gradient(180deg,var(--bg) 0,var(--bg) calc(var(--hdr) + 115px),rgba(7,5,13,.55) calc(var(--hdr) + 160px),rgba(7,5,13,.1) calc(var(--hdr) + 215px),transparent calc(var(--hdr) + 125px + 50vw),rgba(7,5,13,.75) calc(var(--hdr) + 125px + 76vw),var(--bg) calc(var(--hdr) + 125px + 87vw))}
+  .hero-short{min-height:calc(87vw + 40px)}
+  .hero-short::before{background-size:130% auto;background-position:54% 0;background-color:var(--bg);animation:none;transform:none}
+  .hero-short::after{background:linear-gradient(180deg,rgba(7,5,13,.35) 0,transparent 25%,rgba(7,5,13,.35) 55%,rgba(7,5,13,.9) 85%,var(--bg) 100%)}
+}
