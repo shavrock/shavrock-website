@@ -1,0 +1,55 @@
+{
+  "siteTitle": "Shavrock",
+  "tagline": "Rock band from Baltimore, MD",
+  "description": "Shavrock is a rock band from Baltimore with powerful vocal harmonies, soulful guitar solos and lyrics of hope. Debut album Hope Found Me, produced by Ron “Bumblefoot” Thal.",
+  "logo": "/assets/img/logo-white.png",
+  "headerCtaLabel": "Tickets",
+  "headerCtaUrl": "/tour/",
+  "announcement": {
+    "enabled": true,
+    "text": "New album “Hope Found Me” — stream it now",
+    "url": "/music/"
+  },
+  "theme": {
+    "bg": "#07050d",
+    "surface": "#130d22",
+    "text": "#f3effa",
+    "muted": "#a79fbc",
+    "accent1": "#2f6bff",
+    "accent2": "#8b2cf5",
+    "accent3": "#ff2d4b",
+    "accent4": "#ff8a1f",
+    "backgroundSwirl": true
+  },
+  "social": [
+    {
+      "network": "instagram",
+      "url": "https://www.instagram.com/shavrockband"
+    },
+    {
+      "network": "facebook",
+      "url": "https://www.facebook.com/profile.php?id=61570584940269"
+    },
+    {
+      "network": "youtube",
+      "url": "https://www.youtube.com/@shavrockband"
+    },
+    {
+      "network": "spotify",
+      "url": "https://open.spotify.com/artist/07AwXz5uRokamKKGdSH6KS"
+    },
+    {
+      "network": "apple",
+      "url": "https://music.apple.com/us/artist/shavrock/1786054795"
+    },
+    {
+      "network": "bandcamp",
+      "url": "https://shavrock.bandcamp.com/album/hope-found-me"
+    }
+  ],
+  "footerText": "© Shavrock. All rights reserved.",
+  "contactEmail": "info@shavrock.com",
+  "formAccessKey": "",
+  "siteUrl": "https://shavrock.com",
+  "youtubeChannelId": "UCJJCxyjMOOBEq-I3HrCHmkg"
+}

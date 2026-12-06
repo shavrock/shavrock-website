@@ -1,0 +1,456 @@
+{
+  "pages": [
+    {
+      "slug": "",
+      "title": "Home",
+      "navLabel": "Home",
+      "visible": true,
+      "sections": [
+        {
+          "type": "hero",
+          "height": "full",
+          "image": "/uploads/band-photo.jpg",
+          "showLogo": true,
+          "eyebrow": "Rock from Baltimore",
+          "heading": "",
+          "subheading": "Big harmonies. Soulful solos. Songs of hope.",
+          "buttons": [
+            {
+              "label": "Listen to Hope Found Me",
+              "url": "/music/",
+              "style": "primary"
+            },
+            {
+              "label": "Tour Dates",
+              "url": "/tour/",
+              "style": "ghost"
+            }
+          ],
+          "hidden": false,
+          "focus": "top"
+        },
+        {
+          "type": "video",
+          "eyebrow": "The viral video",
+          "heading": "My Simple Mind",
+          "url": "https://www.youtube.com/watch?v=SPZyjexQAmA",
+          "format": "wide",
+          "showViews": true,
+          "viewsFallback": "1M+",
+          "text": "Our single **My Simple Mind** took off on YouTube, passing a million views and bringing new fans to Shavrock from all over the world.\n\nWatch the official video, then [stream the song](https://distrokid.com/hyperfollow/shavrock/my-simple-mind) on your favorite platform.",
+          "caption": "",
+          "hidden": false
+        },
+        {
+          "type": "stats",
+          "heading": "",
+          "items": [
+            {
+              "value": "{views:SPZyjexQAmA|1M+}",
+              "label": "views on “My Simple Mind”"
+            },
+            {
+              "value": "{youtubeViews}",
+              "label": "total YouTube views"
+            },
+            {
+              "value": "12",
+              "label": "songs on the debut album Hope Found Me"
+            },
+            {
+              "value": "Bumblefoot",
+              "label": "producer & guest guitarist (ex-Guns N’ Roses)"
+            }
+          ],
+          "hidden": false
+        },
+        {
+          "type": "music",
+          "layout": "feature",
+          "eyebrow": "Debut album — out now",
+          "heading": "Hope Found Me",
+          "image": "/uploads/hope-found-me-cover.jpg",
+          "text": "Twelve songs of hope, produced by Ron “Bumblefoot” Thal (ex-Guns N’ Roses), who also plays guest guitar solos on the album.",
+          "links": [
+            {
+              "label": "Spotify",
+              "url": "https://open.spotify.com/artist/07AwXz5uRokamKKGdSH6KS",
+              "icon": "spotify"
+            },
+            {
+              "label": "Apple Music",
+              "url": "https://music.apple.com/us/artist/shavrock/1786054795",
+              "icon": "apple"
+            },
+            {
+              "label": "Bandcamp",
+              "url": "https://shavrock.bandcamp.com/album/hope-found-me",
+              "icon": "bandcamp"
+            },
+            {
+              "label": "Get the CD",
+              "url": "/merch/",
+              "icon": "cart"
+            }
+          ],
+          "embed": "",
+          "tracklist": "",
+          "hidden": false
+        },
+        {
+          "type": "tour",
+          "heading": "Upcoming Shows",
+          "limit": 4,
+          "showPast": false,
+          "moreLabel": "All tour dates",
+          "moreUrl": "/tour/",
+          "hidden": false
+        },
+        {
+          "type": "quote",
+          "quote": "Shavrock writes beautiful songs with almost rabbinical lyrics of hope and goodness.",
+          "author": "Ron “Bumblefoot” Thal",
+          "authorNote": "Producer, former Guns N’ Roses guitarist",
+          "hidden": false
+        },
+        {
+          "type": "video",
+          "eyebrow": "As seen with Rick Beato",
+          "heading": "Rick Beato & Bumblefoot on Shavrock",
+          "url": "https://www.youtube.com/shorts/VcfmaNPrsic",
+          "format": "vertical",
+          "showViews": false,
+          "viewsFallback": "",
+          "text": "Music YouTuber Rick Beato and guitar legend Ron “Bumblefoot” Thal — producer of *Hope Found Me* — talk about Shavrock.",
+          "caption": "",
+          "hidden": false
+        },
+        {
+          "type": "merch",
+          "heading": "Merch",
+          "limit": 4,
+          "moreLabel": "Shop all merch",
+          "moreUrl": "/merch/",
+          "hidden": false
+        },
+        {
+          "type": "gallery",
+          "heading": "Photos",
+          "limit": 6,
+          "moreLabel": "See all photos",
+          "moreUrl": "/photos/",
+          "hidden": false
+        },
+        {
+          "type": "signup",
+          "heading": "Join the Shavrock list",
+          "text": "New music, show announcements and merch drops — straight to your inbox.",
+          "buttonLabel": "Sign me up",
+          "hidden": false
+        },
+        {
+          "type": "booking",
+          "heading": "Bring Shavrock to your community",
+          "text": "Community concerts, fundraisers, school programs, festivals, corporate events and private celebrations — Shavrock brings a full-energy rock show with a message of hope.",
+          "buttonLabel": "Book the band",
+          "buttonUrl": "/contact/",
+          "phone": "443-762-5406",
+          "email": "info@shavrock.com",
+          "hidden": false
+        }
+      ],
+      "hideFromNav": false
+    },
+    {
+      "slug": "about",
+      "title": "About",
+      "navLabel": "About",
+      "visible": true,
+      "sections": [
+        {
+          "type": "hero",
+          "height": "short",
+          "image": "/uploads/band-photo.jpg",
+          "showLogo": false,
+          "eyebrow": "Shavrock",
+          "heading": "About the Band",
+          "subheading": "Baltimore rock with a message of hope",
+          "buttons": [],
+          "hidden": false
+        },
+        {
+          "type": "text",
+          "heading": "Our story",
+          "body": "Shavrock is a rock band from Baltimore, Maryland, built on big vocal harmonies, soulful guitar solos, hard-hitting rhythms and lyrics with something real to say.\n\nIt started with two brothers — **Nick “Nechemia” Shavrick** and **Akiva Shavrick** — trading guitar lines and harmonies. Drummer **Yoffi Storch** and bassist **Eli Frenkel** joined later, turning the duo into a full four-piece rock band.\n\nThe sound is melodic, uplifting rock: picture Simon & Garfunkel–style harmonies on top of a modern rock band, with bluesy, Slash-inspired solos. It has brought a fresh, revolutionary sound to Jewish music while connecting with rock fans of every background.\n\nThe debut album **Hope Found Me** was produced by Ron “Bumblefoot” Thal, the guitarist known for his years with Guns N’ Roses, who also plays guest solos on the record. Shavrock’s videos — including a viral clip with more than a million views and the video for “Bring Them Home” — keep finding new fans around the world.",
+          "image": "/uploads/shavrock-profile.jpg",
+          "imagePosition": "right",
+          "hidden": false
+        },
+        {
+          "type": "members",
+          "heading": "The Band",
+          "members": [
+            {
+              "name": "Nick “Nechemia” Shavrick",
+              "role": "Guitar, Vocals, Lyrics",
+              "photo": ""
+            },
+            {
+              "name": "Akiva Shavrick",
+              "role": "Guitar, Vocals",
+              "photo": ""
+            },
+            {
+              "name": "Yoffi Storch",
+              "role": "Drums",
+              "photo": ""
+            },
+            {
+              "name": "Eli Frenkel",
+              "role": "Bass",
+              "photo": ""
+            }
+          ],
+          "hidden": false
+        },
+        {
+          "type": "quote",
+          "quote": "Shavrock writes beautiful songs with almost rabbinical lyrics of hope and goodness.",
+          "author": "Ron “Bumblefoot” Thal",
+          "authorNote": "Producer, former Guns N’ Roses guitarist",
+          "hidden": false
+        },
+        {
+          "type": "video",
+          "eyebrow": "As seen with Rick Beato",
+          "heading": "Rick Beato & Bumblefoot on Shavrock",
+          "url": "https://www.youtube.com/shorts/VcfmaNPrsic",
+          "format": "vertical",
+          "showViews": false,
+          "viewsFallback": "",
+          "text": "Music YouTuber Rick Beato and guitar legend Ron “Bumblefoot” Thal — producer of *Hope Found Me* — talk about Shavrock.",
+          "caption": "",
+          "hidden": false
+        },
+        {
+          "type": "booking",
+          "heading": "Bring Shavrock to your community",
+          "text": "Community concerts, fundraisers, school programs, festivals, corporate events and private celebrations — Shavrock brings a full-energy rock show with a message of hope.",
+          "buttonLabel": "Book the band",
+          "buttonUrl": "/contact/",
+          "phone": "443-762-5406",
+          "email": "info@shavrock.com",
+          "hidden": false
+        }
+      ],
+      "hideFromNav": false
+    },
+    {
+      "slug": "tour",
+      "title": "Tour Dates",
+      "navLabel": "Tour",
+      "visible": true,
+      "sections": [
+        {
+          "type": "hero",
+          "height": "short",
+          "image": "/uploads/band-photo.jpg",
+          "showLogo": false,
+          "eyebrow": "Shavrock",
+          "heading": "Tour Dates",
+          "subheading": "Catch Shavrock live",
+          "buttons": [],
+          "hidden": false
+        },
+        {
+          "type": "tour",
+          "heading": "Upcoming Shows",
+          "limit": 0,
+          "showPast": true,
+          "moreLabel": "",
+          "moreUrl": "",
+          "hidden": false
+        },
+        {
+          "type": "booking",
+          "heading": "Bring Shavrock to your community",
+          "text": "Community concerts, fundraisers, school programs, festivals, corporate events and private celebrations — Shavrock brings a full-energy rock show with a message of hope.",
+          "buttonLabel": "Book the band",
+          "buttonUrl": "/contact/",
+          "phone": "443-762-5406",
+          "email": "info@shavrock.com",
+          "hidden": false
+        }
+      ],
+      "hideFromNav": false
+    },
+    {
+      "slug": "music",
+      "title": "Music",
+      "navLabel": "Music",
+      "visible": true,
+      "sections": [
+        {
+          "type": "hero",
+          "height": "short",
+          "image": "/uploads/band-photo.jpg",
+          "showLogo": false,
+          "eyebrow": "Shavrock",
+          "heading": "Music",
+          "subheading": "Stream Hope Found Me everywhere",
+          "buttons": [],
+          "hidden": false
+        },
+        {
+          "type": "video",
+          "eyebrow": "Over a million views",
+          "heading": "My Simple Mind",
+          "url": "https://www.youtube.com/watch?v=SPZyjexQAmA",
+          "format": "wide",
+          "showViews": true,
+          "viewsFallback": "1M+",
+          "text": "Our single **My Simple Mind** took off on YouTube, passing a million views and bringing new fans to Shavrock from all over the world.\n\nWatch the official video, then [stream the song](https://distrokid.com/hyperfollow/shavrock/my-simple-mind) on your favorite platform.",
+          "caption": "",
+          "hidden": false
+        },
+        {
+          "type": "music",
+          "layout": "feature",
+          "eyebrow": "Debut album",
+          "heading": "Hope Found Me",
+          "image": "/uploads/hope-found-me-cover.jpg",
+          "text": "Produced by Ron “Bumblefoot” Thal, with guest guitar solos from Bumblefoot himself.",
+          "links": [
+            {
+              "label": "Spotify",
+              "url": "https://open.spotify.com/artist/07AwXz5uRokamKKGdSH6KS",
+              "icon": "spotify"
+            },
+            {
+              "label": "Apple Music",
+              "url": "https://music.apple.com/us/artist/shavrock/1786054795",
+              "icon": "apple"
+            },
+            {
+              "label": "Bandcamp",
+              "url": "https://shavrock.bandcamp.com/album/hope-found-me",
+              "icon": "bandcamp"
+            },
+            {
+              "label": "YouTube",
+              "url": "https://www.youtube.com/@shavrockband",
+              "icon": "youtube"
+            },
+            {
+              "label": "My Simple Mind (single)",
+              "url": "https://distrokid.com/hyperfollow/shavrock/my-simple-mind",
+              "icon": "music"
+            }
+          ],
+          "embed": "https://open.spotify.com/embed/artist/07AwXz5uRokamKKGdSH6KS",
+          "tracklist": "Kaleidoscope (feat. Bumblefoot)\nThe Boy I Used to Be\nAmen (feat. Bumblefoot)\nStranger or Angel\nHope Found Me\nGold Stars\nEmpty Cup\nDazed and Confused\nFeels Like a Sad Song\nLove and Essence\nBurning Sky\nBring Them Home",
+          "hidden": false
+        }
+      ],
+      "hideFromNav": false
+    },
+    {
+      "slug": "photos",
+      "title": "Photos",
+      "navLabel": "Photos",
+      "visible": true,
+      "sections": [
+        {
+          "type": "hero",
+          "height": "short",
+          "image": "/uploads/band-photo.jpg",
+          "showLogo": false,
+          "eyebrow": "Shavrock",
+          "heading": "Photos",
+          "subheading": "",
+          "buttons": [],
+          "hidden": false
+        },
+        {
+          "type": "gallery",
+          "heading": "",
+          "limit": 0,
+          "moreLabel": "",
+          "moreUrl": "",
+          "hidden": false
+        }
+      ],
+      "hideFromNav": false
+    },
+    {
+      "slug": "merch",
+      "title": "Merch",
+      "navLabel": "Merch",
+      "visible": true,
+      "sections": [
+        {
+          "type": "hero",
+          "height": "short",
+          "image": "/uploads/band-photo.jpg",
+          "showLogo": false,
+          "eyebrow": "Shavrock",
+          "heading": "Merch",
+          "subheading": "CDs, shirts, hats and signed bundles",
+          "buttons": [],
+          "hidden": false
+        },
+        {
+          "type": "merch",
+          "heading": "",
+          "limit": 0,
+          "moreLabel": "",
+          "moreUrl": "",
+          "hidden": false
+        },
+        {
+          "type": "text",
+          "heading": "",
+          "body": "Orders are processed and shipped by our merch partner, Deko Entertainment. Questions about an order? [Contact us](/contact/).",
+          "image": "",
+          "imagePosition": "none",
+          "hidden": false
+        }
+      ],
+      "hideFromNav": false
+    },
+    {
+      "slug": "contact",
+      "title": "Contact & Booking",
+      "navLabel": "Contact",
+      "visible": true,
+      "sections": [
+        {
+          "type": "hero",
+          "height": "short",
+          "image": "/uploads/band-photo.jpg",
+          "showLogo": false,
+          "eyebrow": "Shavrock",
+          "heading": "Contact & Booking",
+          "subheading": "Let’s make some noise at your next event",
+          "buttons": [],
+          "hidden": false
+        },
+        {
+          "type": "contact",
+          "heading": "Send us a message",
+          "text": "Tell us about your event — date, location and type of event — and we’ll get back to you.",
+          "phone": "443-762-5406",
+          "email": "info@shavrock.com",
+          "showForm": true,
+          "hidden": false
+        },
+        {
+          "type": "social",
+          "heading": "Follow Shavrock",
+          "hidden": false
+        }
+      ],
+      "hideFromNav": false
+    }
+  ]
+}

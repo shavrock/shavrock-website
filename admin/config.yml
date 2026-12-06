@@ -1,0 +1,1056 @@
+# Sveltia CMS configuration for the Shavrock website admin (shavrock.com/admin)
+# Docs: https://sveltiacms.app/en/docs
+backend:
+  name: github
+  repo: OWNER/REPO
+  branch: main
+  commit_messages:
+    create: Create {{collection}} “{{slug}}”
+    update: Update {{collection}} “{{slug}}”
+    delete: Delete {{collection}} “{{slug}}”
+    uploadMedia: Upload “{{path}}”
+    deleteMedia: Delete “{{path}}”
+site_url: https://shavrock.com
+display_url: https://shavrock.com
+logo:
+  src: /assets/img/favicon.png
+media_folder: uploads
+public_folder: /uploads
+media_libraries:
+  default:
+    config:
+      max_file_size: 26214400
+      transformations:
+        raster_image:
+          format: webp
+          quality: 85
+          width: 2400
+          height: 2400
+collections:
+- name: layout
+  label: Pages & Layout
+  icon: web
+  editor:
+    preview: false
+  files:
+  - name: pages
+    label: All pages (top = first in menu)
+    file: content/pages.json
+    format: json
+    fields:
+    - name: pages
+      label: Pages
+      label_singular: Page
+      widget: list
+      collapsed: true
+      summary: '{{title}}'
+      fields:
+      - name: title
+        label: Page title
+        widget: string
+        required: true
+      - name: navLabel
+        label: Menu label
+        widget: string
+        required: false
+        hint: Short name in the top menu
+      - name: slug
+        label: Web address
+        widget: string
+        required: false
+        hint: e.g. tour → shavrock.com/tour. Leave blank ONLY on the home page (the first page).
+      - name: visible
+        label: Published (shown on the site)
+        widget: boolean
+        default: true
+        required: false
+      - name: hideFromNav
+        label: Hide from the menu
+        widget: boolean
+        default: false
+        required: false
+      - name: sections
+        label: Page content (widgets)
+        label_singular: Widget
+        widget: list
+        required: false
+        collapsed: true
+        types:
+        - name: hero
+          label: Hero / Banner
+          widget: object
+          summary: 'Banner: {{heading}}{{subheading}}'
+          hint: ''
+          fields:
+          - name: height
+            label: Size
+            widget: select
+            options:
+            - label: Full screen (home page)
+              value: full
+            - label: Short page banner
+              value: short
+            required: true
+            default: short
+          - name: image
+            label: Background photo
+            widget: image
+            required: false
+            choose_url: true
+          - name: focus
+            label: Photo position (which part of the photo to show)
+            widget: select
+            options:
+            - label: Top
+              value: top
+            - label: Upper
+              value: upper
+            - label: Middle
+              value: center
+            - label: Lower
+              value: lower
+            - label: Bottom
+              value: bottom
+            required: true
+            hint: On the full-screen banner the logo sits at the top and the text at the bottom, so faces in the middle stay clear
+            default: upper
+          - name: showLogo
+            label: Show the band logo instead of a heading
+            widget: boolean
+            default: false
+            required: false
+          - name: eyebrow
+            label: Small text above heading
+            widget: string
+            required: false
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: subheading
+            label: Subheading
+            widget: string
+            required: false
+          - name: buttons
+            label: Buttons
+            widget: list
+            required: false
+            fields:
+            - name: label
+              label: Text
+              widget: string
+              required: false
+            - name: url
+              label: Link
+              widget: string
+              required: false
+              hint: A full web address (https://…) or a page on this site like /tour
+            - name: style
+              label: Style
+              widget: select
+              options:
+              - label: Solid
+                value: primary
+              - label: Outline
+                value: ghost
+              required: true
+              default: primary
+            summary: '{{label}}'
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: text
+          label: Text
+          widget: object
+          summary: '{{heading}}'
+          hint: ''
+          fields:
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: body
+            label: Text
+            widget: text
+            required: false
+            hint: Leave a blank line between paragraphs. **bold**, *italic*, [link text](https://…)
+          - name: image
+            label: Photo (optional)
+            widget: image
+            required: false
+            choose_url: true
+          - name: imagePosition
+            label: Photo position
+            widget: select
+            options:
+            - label: No photo
+              value: none
+            - label: Right of text
+              value: right
+            - label: Left of text
+              value: left
+            required: true
+            default: none
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: music
+          label: Music / Album
+          widget: object
+          summary: '{{heading}}'
+          hint: ''
+          fields:
+          - name: eyebrow
+            label: Small text above heading
+            widget: string
+            required: false
+          - name: heading
+            label: Album / song title
+            widget: string
+            required: false
+          - name: image
+            label: Cover art
+            widget: image
+            required: false
+            choose_url: true
+          - name: text
+            label: Description
+            widget: text
+            required: false
+            hint: Leave a blank line between paragraphs. **bold**, *italic*, [link text](https://…)
+          - name: links
+            label: Streaming / buy buttons
+            widget: list
+            required: false
+            fields:
+            - name: label
+              label: Text
+              widget: string
+              required: false
+            - name: url
+              label: Link
+              widget: string
+              required: false
+              hint: A full web address (https://…) or a page on this site like /tour
+            - name: icon
+              label: Icon
+              widget: select
+              options:
+              - label: Spotify
+                value: spotify
+              - label: Apple Music
+                value: apple
+              - label: Bandcamp
+                value: bandcamp
+              - label: YouTube
+                value: youtube
+              - label: Instagram
+                value: instagram
+              - label: Facebook
+                value: facebook
+              - label: TikTok
+                value: tiktok
+              - label: Music note
+                value: music
+              - label: Shopping cart
+                value: cart
+              - label: Ticket
+                value: ticket
+              - label: Link
+                value: link
+              required: true
+              default: music
+            summary: '{{label}}'
+          - name: embed
+            label: Music player link (optional)
+            widget: string
+            required: false
+            hint: Paste a Spotify, Apple Music, YouTube or Bandcamp link to show a playable player
+          - name: tracklist
+            label: Tracklist (one song per line)
+            widget: text
+            required: false
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: tour
+          label: Tour dates
+          widget: object
+          summary: '{{heading}}'
+          hint: Shows come from the Tour Dates section
+          fields:
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: limit
+            label: How many shows to show (0 = all)
+            widget: number
+            value_type: int
+            min: 0
+            default: 0
+            required: false
+          - name: showPast
+            label: Also list past shows
+            widget: boolean
+            default: false
+            required: false
+          - name: moreLabel
+            label: '''See more'' button text'
+            widget: string
+            required: false
+            hint: e.g. All tour dates (leave blank for none)
+          - name: moreUrl
+            label: '''See more'' button link'
+            widget: string
+            required: false
+            hint: A full web address (https://…) or a page on this site like /tour
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: merch
+          label: Merch
+          widget: object
+          summary: '{{heading}}'
+          hint: Products come from the Merch section
+          fields:
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: limit
+            label: How many items to show (0 = all)
+            widget: number
+            value_type: int
+            min: 0
+            default: 0
+            required: false
+          - name: moreLabel
+            label: '''See more'' button text'
+            widget: string
+            required: false
+            hint: e.g. All tour dates (leave blank for none)
+          - name: moreUrl
+            label: '''See more'' button link'
+            widget: string
+            required: false
+            hint: A full web address (https://…) or a page on this site like /tour
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: gallery
+          label: Photo gallery
+          widget: object
+          summary: '{{heading}}'
+          hint: Photos come from the Photos section
+          fields:
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: limit
+            label: How many photos to show (0 = all)
+            widget: number
+            value_type: int
+            min: 0
+            default: 0
+            required: false
+          - name: moreLabel
+            label: '''See more'' button text'
+            widget: string
+            required: false
+            hint: e.g. All tour dates (leave blank for none)
+          - name: moreUrl
+            label: '''See more'' button link'
+            widget: string
+            required: false
+            hint: A full web address (https://…) or a page on this site like /tour
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: video
+          label: Video
+          widget: object
+          summary: '{{heading}}'
+          hint: ''
+          fields:
+          - name: eyebrow
+            label: Small text above heading
+            widget: string
+            required: false
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: url
+            label: YouTube or Vimeo link
+            widget: string
+            required: false
+            hint: Regular videos and YouTube Shorts both work
+          - name: format
+            label: Shape
+            widget: select
+            options:
+            - label: Wide (16:9)
+              value: wide
+            - label: Tall (YouTube Short / phone video)
+              value: vertical
+            required: true
+            default: wide
+          - name: text
+            label: Text next to the video (optional)
+            widget: text
+            required: false
+            hint: 'Leave a blank line between paragraphs. **bold**, *italic*, [link text](https://…). Live numbers: {views:VIDEO_ID|1M+} or {youtubeViews}'
+          - name: showViews
+            label: Show the YouTube view count
+            widget: boolean
+            default: false
+            required: false
+          - name: viewsFallback
+            label: View count to show if live numbers aren't available
+            widget: string
+            required: false
+            hint: e.g. 1M+
+          - name: caption
+            label: Caption under the video
+            widget: string
+            required: false
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: stats
+          label: Big numbers
+          widget: object
+          summary: '{{heading}}'
+          hint: A row of big highlight numbers. Live YouTube numbers update daily when a YouTube API key is set up.
+          fields:
+          - name: heading
+            label: Heading (optional)
+            widget: string
+            required: false
+          - name: items
+            label: Numbers
+            widget: list
+            required: false
+            fields:
+            - name: value
+              label: Number / big text
+              widget: string
+              required: false
+              hint: 'e.g. 12, or live: {views:SPZyjexQAmA|1M+}, {youtubeViews}, {youtubeSubscribers}'
+            - name: label
+              label: Label
+              widget: string
+              required: false
+            summary: '{{value}} {{label}}'
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: quote
+          label: Quote
+          widget: object
+          summary: 'Quote: {{author}}'
+          hint: ''
+          fields:
+          - name: quote
+            label: Quote
+            widget: text
+            required: false
+          - name: author
+            label: Who said it
+            widget: string
+            required: false
+          - name: authorNote
+            label: Their title / publication
+            widget: string
+            required: false
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: members
+          label: Band members
+          widget: object
+          summary: '{{heading}}'
+          hint: ''
+          fields:
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: members
+            label: Members
+            widget: list
+            required: false
+            fields:
+            - name: name
+              label: Name
+              widget: string
+              required: false
+            - name: role
+              label: Instrument / role
+              widget: string
+              required: false
+            - name: photo
+              label: Photo
+              widget: image
+              required: false
+              choose_url: true
+            summary: '{{name}} — {{role}}'
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: booking
+          label: Booking banner
+          widget: object
+          summary: '{{heading}}'
+          hint: ''
+          fields:
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: text
+            label: Text
+            widget: text
+            required: false
+          - name: buttonLabel
+            label: Button text
+            widget: string
+            required: false
+          - name: buttonUrl
+            label: Button link
+            widget: string
+            required: false
+            hint: A full web address (https://…) or a page on this site like /tour
+          - name: phone
+            label: Phone
+            widget: string
+            required: false
+          - name: email
+            label: Email
+            widget: string
+            required: false
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: contact
+          label: Contact form
+          widget: object
+          summary: '{{heading}}'
+          hint: Messages are emailed to you (set the form key in Site Settings)
+          fields:
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: text
+            label: Text
+            widget: text
+            required: false
+            hint: Leave a blank line between paragraphs. **bold**, *italic*, [link text](https://…)
+          - name: phone
+            label: Phone
+            widget: string
+            required: false
+          - name: email
+            label: Email
+            widget: string
+            required: false
+          - name: showForm
+            label: Show the message form
+            widget: boolean
+            default: true
+            required: false
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: signup
+          label: Email signup
+          widget: object
+          summary: '{{heading}}'
+          hint: Signups are emailed to you (set the form key in Site Settings)
+          fields:
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: text
+            label: Text
+            widget: text
+            required: false
+          - name: buttonLabel
+            label: Button text
+            widget: string
+            required: false
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: links
+          label: Link buttons
+          widget: object
+          summary: '{{heading}}'
+          hint: ''
+          fields:
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: links
+            label: Links
+            widget: list
+            required: false
+            fields:
+            - name: label
+              label: Text
+              widget: string
+              required: false
+            - name: url
+              label: Link
+              widget: string
+              required: false
+              hint: A full web address (https://…) or a page on this site like /tour
+            - name: icon
+              label: Icon
+              widget: select
+              options:
+              - label: Spotify
+                value: spotify
+              - label: Apple Music
+                value: apple
+              - label: Bandcamp
+                value: bandcamp
+              - label: YouTube
+                value: youtube
+              - label: Instagram
+                value: instagram
+              - label: Facebook
+                value: facebook
+              - label: TikTok
+                value: tiktok
+              - label: Music note
+                value: music
+              - label: Shopping cart
+                value: cart
+              - label: Ticket
+                value: ticket
+              - label: Link
+                value: link
+              required: true
+              default: link
+            summary: '{{label}}'
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: image
+          label: Single image / flyer
+          widget: object
+          summary: 'Image: {{caption}}'
+          hint: ''
+          fields:
+          - name: image
+            label: Image
+            widget: image
+            required: false
+            choose_url: true
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: caption
+            label: Caption
+            widget: string
+            required: false
+          - name: link
+            label: Link when clicked (optional)
+            widget: string
+            required: false
+            hint: A full web address (https://…) or a page on this site like /tour
+          - name: width
+            label: Width
+            widget: select
+            options:
+            - label: Page width
+              value: wide
+            - label: Edge to edge
+              value: full
+            required: true
+            default: wide
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: social
+          label: Social icons
+          widget: object
+          summary: '{{heading}}'
+          hint: Icons come from Site Settings
+          fields:
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: html
+          label: Custom embed code
+          widget: object
+          summary: '{{heading}}'
+          hint: ''
+          fields:
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: html
+            label: HTML / embed code
+            widget: text
+            required: false
+            hint: Only paste code from services you trust (Eventbrite, Bandsintown, Mailchimp…)
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        hint: Add widgets with the + button. Use the arrows or drag handle to move them up and down.
+- name: tour
+  label: Tour Dates
+  icon: event
+  editor:
+    preview: false
+  files:
+  - name: tour
+    label: Shows
+    file: content/tour.json
+    format: json
+    fields:
+    - name: shows
+      label: Shows
+      label_singular: Show
+      widget: list
+      collapsed: true
+      summary: '{{date}} — {{venue}}, {{city}}'
+      hint: Past shows move to 'Past shows' automatically.
+      fields:
+      - name: date
+        label: Date
+        widget: datetime
+        time_format: false
+        format: YYYY-MM-DD
+        required: true
+      - name: time
+        label: Start time
+        widget: string
+        required: false
+        hint: e.g. 19:30 or 7:30 PM
+      - name: venue
+        label: Venue / event name
+        widget: string
+        required: false
+      - name: city
+        label: City
+        widget: string
+        required: false
+      - name: region
+        label: State
+        widget: string
+        required: false
+      - name: country
+        label: Country (optional)
+        widget: string
+        required: false
+      - name: address
+        label: Address (optional)
+        widget: string
+        required: false
+      - name: ticketUrl
+        label: Ticket / RSVP link
+        widget: string
+        required: false
+      - name: status
+        label: Status
+        widget: select
+        options:
+        - label: Tickets on sale
+          value: onsale
+        - label: Tickets coming soon
+          value: soon
+        - label: Free show
+          value: free
+        - label: Sold out
+          value: soldout
+        - label: Cancelled
+          value: cancelled
+        required: true
+        default: onsale
+      - name: notes
+        label: Note (e.g. All ages, with special guests)
+        widget: string
+        required: false
+- name: photos
+  label: Photos
+  icon: photo_library
+  editor:
+    preview: false
+  files:
+  - name: gallery
+    label: Photo gallery
+    file: content/gallery.json
+    format: json
+    fields:
+    - name: photos
+      label: Photos
+      label_singular: Photo
+      widget: list
+      summary: '{{caption}}'
+      hint: Order here = order on the site. The first photos show on the home page.
+      fields:
+      - name: src
+        label: Photo
+        widget: image
+        required: true
+        choose_url: true
+      - name: caption
+        label: Caption
+        widget: string
+        required: false
+- name: merch
+  label: Merch
+  icon: shopping_bag
+  editor:
+    preview: false
+  files:
+  - name: merch
+    label: Products
+    file: content/merch.json
+    format: json
+    fields:
+    - name: items
+      label: Products
+      label_singular: Product
+      widget: list
+      collapsed: true
+      summary: '{{name}} — {{price}}'
+      fields:
+      - name: name
+        label: Product name
+        widget: string
+        required: true
+      - name: price
+        label: Price
+        widget: string
+        required: false
+        hint: e.g. $25.00
+      - name: image
+        label: Product photo
+        widget: image
+        required: false
+        choose_url: true
+      - name: url
+        label: Buy link
+        widget: string
+        required: false
+        hint: The product page on your store (Deko, Bandcamp, Shopify, a Stripe payment link…)
+      - name: buttonLabel
+        label: Button text
+        widget: string
+        required: false
+        default: Buy
+      - name: badge
+        label: Badge (optional)
+        widget: string
+        required: false
+        hint: e.g. New, Signed, Sold out
+      - name: description
+        label: Short description
+        widget: text
+        required: false
+      - name: visible
+        label: Show on website
+        widget: boolean
+        default: true
+        required: false
+- name: settings
+  label: Site Settings
+  icon: settings
+  editor:
+    preview: false
+  files:
+  - name: settings
+    label: Site settings
+    file: content/settings.json
+    format: json
+    fields:
+    - name: siteTitle
+      label: Band / site name
+      widget: string
+      required: true
+    - name: tagline
+      label: Tagline (Google & browser tab)
+      widget: string
+      required: false
+    - name: description
+      label: Short description for Google & social sharing
+      widget: text
+      required: false
+    - name: logo
+      label: Logo
+      widget: image
+      required: false
+      choose_url: true
+      hint: A white/light logo on a transparent background works best
+    - name: headerCtaLabel
+      label: Header button text (blank = hide)
+      widget: string
+      required: false
+    - name: headerCtaUrl
+      label: Header button link
+      widget: string
+      required: false
+      hint: A full web address (https://…) or a page on this site like /tour
+    - name: announcement
+      label: Announcement bar (top of every page)
+      widget: object
+      fields:
+      - name: enabled
+        label: Show announcement bar
+        widget: boolean
+        default: false
+        required: false
+      - name: text
+        label: Text
+        widget: string
+        required: false
+      - name: url
+        label: Link
+        widget: string
+        required: false
+        hint: A full web address (https://…) or a page on this site like /tour
+    - name: social
+      label: Social & streaming icons
+      widget: list
+      required: false
+      fields:
+      - name: network
+        label: Network
+        widget: select
+        options:
+        - label: Instagram
+          value: instagram
+        - label: Facebook
+          value: facebook
+        - label: YouTube
+          value: youtube
+        - label: Spotify
+          value: spotify
+        - label: Apple Music
+          value: apple
+        - label: Bandcamp
+          value: bandcamp
+        - label: TikTok
+          value: tiktok
+        - label: X / Twitter
+          value: twitter
+        required: false
+      - name: url
+        label: Link
+        widget: string
+        required: false
+      summary: '{{network}}'
+    - name: theme
+      label: Colors
+      widget: object
+      collapsed: true
+      fields:
+      - name: bg
+        label: Background
+        widget: color
+        required: false
+      - name: surface
+        label: Cards / panels
+        widget: color
+        required: false
+      - name: text
+        label: Text
+        widget: color
+        required: false
+      - name: muted
+        label: Secondary text
+        widget: color
+        required: false
+      - name: accent1
+        label: Gradient 1 (blue)
+        widget: color
+        required: false
+      - name: accent2
+        label: Gradient 2 (purple)
+        widget: color
+        required: false
+      - name: accent3
+        label: Gradient 3 (red)
+        widget: color
+        required: false
+      - name: accent4
+        label: Gradient 4 (orange)
+        widget: color
+        required: false
+      - name: backgroundSwirl
+        label: Show the faint psychedelic swirl behind the page
+        widget: boolean
+        default: true
+        required: false
+    - name: footerText
+      label: Footer text
+      widget: string
+      required: false
+    - name: contactEmail
+      label: Band email
+      widget: string
+      required: false
+    - name: youtubeChannelId
+      label: YouTube channel ID
+      widget: string
+      required: false
+      hint: Used for the live total-views number (UCJJCxyjMOOBEq-I3HrCHmkg = @shavrockband)
+    - name: formAccessKey
+      label: Web3Forms access key
+      widget: string
+      required: false
+      hint: Free key from web3forms.com — makes the contact form and email signup send to your inbox. Leave blank to show an 'Email us' button instead.
+    - name: siteUrl
+      label: Website address
+      widget: string
+      required: false
+      hint: https://shavrock.com

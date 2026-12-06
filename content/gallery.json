@@ -1,0 +1,16 @@
+{
+  "photos": [
+    {
+      "src": "/uploads/band-photo.jpg",
+      "caption": "Shavrock — live in the studio"
+    },
+    {
+      "src": "/uploads/hope-found-me-cover.jpg",
+      "caption": "Hope Found Me — album artwork"
+    },
+    {
+      "src": "/uploads/shavrock-profile.jpg",
+      "caption": "Shavrock"
+    }
+  ]
+}

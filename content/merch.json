@@ -1,0 +1,54 @@
+{
+  "items": [
+    {
+      "name": "Hope Found Me — Autographed Bundle",
+      "price": "$70.98",
+      "image": "https://static.wixstatic.com/media/3f6138_017bd602f17c4bd49067a3c2bc06e2de~mv2.png/v1/fit/w_700,h_700,q_90/file.png",
+      "url": "https://www.dekoentertainment.com/product-page/shavrock-baseball-cap-black",
+      "badge": "Signed",
+      "description": "Autographed CD, T-shirt and baseball cap (black or white).",
+      "visible": true,
+      "buttonLabel": "Buy"
+    },
+    {
+      "name": "Hope Found Me — CD",
+      "price": "$15.98",
+      "image": "https://static.wixstatic.com/media/3f6138_707e448c64c747aa8f94ea3fbc4afeaa~mv2.png/v1/fit/w_700,h_700,q_90/file.png",
+      "url": "https://www.dekoentertainment.com/product-page/shavrock-hope-found-me-cd",
+      "badge": "",
+      "description": "The 12-track debut album on CD.",
+      "visible": true,
+      "buttonLabel": "Buy"
+    },
+    {
+      "name": "Hope Found Me — T-Shirt",
+      "price": "$29.98",
+      "image": "https://static.wixstatic.com/media/3f6138_55adfd95eb344ca8a2455ecf355b2a6c~mv2.png/v1/fit/w_700,h_700,q_90/file.png",
+      "url": "https://www.dekoentertainment.com/product-page/shavrock-t-shirt",
+      "badge": "",
+      "description": "Shavrock album T-shirt.",
+      "visible": true,
+      "buttonLabel": "Buy"
+    },
+    {
+      "name": "Shavrock Baseball Cap",
+      "price": "$32.98",
+      "image": "https://static.wixstatic.com/media/3f6138_d96ba723046b463b8be02b324ad66f7f~mv2.png/v1/fit/w_700,h_700,q_90/file.png",
+      "url": "https://www.dekoentertainment.com/product-page/copy-of-shavrock-baseball-cap-white",
+      "badge": "",
+      "description": "Available in black or white.",
+      "visible": true,
+      "buttonLabel": "Buy"
+    },
+    {
+      "name": "Autographed CD + Live Virtual Event",
+      "price": "",
+      "image": "/uploads/hope-found-me-cover.jpg",
+      "url": "https://talkshop.live/watch/FavrEjeu9cd0",
+      "badge": "Live",
+      "description": "Signed Hope Found Me CD with a virtual TalkShopLive event.",
+      "visible": true,
+      "buttonLabel": "Buy"
+    }
+  ]
+}
