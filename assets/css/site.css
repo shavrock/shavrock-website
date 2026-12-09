@@ -371,3 +371,52 @@ input[type=date]{color-scheme:dark}
   .hero-logo-3d{top:calc(var(--hdr) + 40px + 6vw)}
   .hero-logo-3d h1{width:84vw}
 }
+
+/* ---- Lyrics ---- */
+.live-cta{display:flex;align-items:center;gap:1rem;padding:1.1rem 1.3rem;border-radius:var(--radius);text-decoration:none;background:linear-gradient(100deg,rgba(47,107,255,.22),rgba(139,44,245,.22),rgba(255,45,75,.22));border:1px solid rgba(255,255,255,.18);margin:0 0 2rem;line-height:1.45}
+.live-cta:hover{border-color:#fff}
+.live-cta span:not(.live-dot){flex:1}
+.live-dot{width:12px;height:12px;border-radius:50%;background:var(--a3);box-shadow:0 0 0 0 rgba(255,45,75,.7);animation:livepulse 1.6s infinite;flex:none}
+@keyframes livepulse{70%{box-shadow:0 0 0 10px rgba(255,45,75,0)}100%{box-shadow:0 0 0 0 rgba(255,45,75,0)}}
+.song-index{list-style:none;margin:0 0 2.5rem;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.5rem}
+.song-index a{display:flex;gap:.7rem;align-items:center;padding:.7rem .9rem;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);text-decoration:none;font-weight:500}
+.song-index a:hover{border-color:rgba(255,255,255,.35)}
+.song-index span{font:600 .8rem var(--head);color:var(--a4);min-width:1.4em}
+.song{padding:2.2rem 0;border-top:1px solid var(--line);scroll-margin-top:calc(var(--hdr) + 1rem)}
+.song h3{font-size:clamp(1.6rem,4vw,2.2rem);margin-bottom:1.2rem;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+.song p{font-size:1.08rem;line-height:1.7;color:rgba(243,239,250,.9);margin:0 0 1.3rem}
+.song .tr{display:block;font-size:.85em;color:var(--muted)}
+.song .muted{color:var(--muted)}
+.to-top{font-size:.85rem;color:var(--muted);text-decoration:none}
+/* ---- Reviews ---- */
+.reviews{columns:3 300px;column-gap:1.2rem}
+.review{break-inside:avoid;margin:0 0 1.2rem;padding:1.6rem 1.5rem 1.3rem;border-radius:var(--radius);background:rgba(255,255,255,.04);border:1px solid var(--line);position:relative}
+.review.is-featured{background:linear-gradient(160deg,rgba(139,44,245,.18),rgba(255,255,255,.03) 60%)}
+.review blockquote{margin:0 0 1.2rem;font-size:1.08rem;line-height:1.6}
+.review blockquote::before{content:"\201C";display:block;height:2.2rem;font:700 4.6rem/1 var(--head);background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:.4rem}
+.review figcaption{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.review figcaption strong{display:block}
+.review figcaption small{display:block;color:var(--muted);font-size:.82rem}
+.rv-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);flex:none}
+.rv-icon .ic{width:18px;height:18px}
+.rv-link{margin-left:auto;font-size:.8rem;color:var(--muted);text-decoration:none;display:inline-flex;gap:.3rem;align-items:center}
+.rv-link:hover{color:#fff}
+.rv-link .ic{width:14px;height:14px}
+/* ---- Press & interviews ---- */
+.media-list{display:grid;gap:1rem}
+.sub-title.first{margin-top:0}
+.media-card{display:grid;grid-template-columns:1fr;border-radius:var(--radius);background:rgba(255,255,255,.04);border:1px solid var(--line);overflow:hidden}
+.media-card.has-media{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+.media-card.is-upcoming{border-color:rgba(255,45,75,.5);box-shadow:0 0 0 1px rgba(255,45,75,.25) inset}
+.media-card .video{border-radius:0;box-shadow:none}
+.media-card .video-vertical{width:100%;max-width:300px;margin:0 auto}
+.mc-body{padding:1.4rem 1.5rem;display:flex;flex-direction:column;align-items:flex-start;gap:.6rem}
+.mc-meta{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;margin:0;color:var(--muted);font-size:.85rem}
+.mc-body h3{font-size:1.4rem;letter-spacing:.02em}
+.mc-desc{color:rgba(243,239,250,.8);margin:0}
+@media (max-width:760px){.media-card.has-media{grid-template-columns:1fr}}
+/* 3 stats on phones: make the last one full width */
+@media (max-width:600px){.stats li:last-child:nth-child(odd){grid-column:1/-1}}
+/* More tabs: switch to the menu button a bit earlier and hide header icons on mid-size screens */
+@media (max-width:1600px) and (min-width:901px){.nav-extra .socials{display:none}}
+@media (max-width:1180px) and (min-width:901px){.main-nav ul{gap:1.1rem}.main-nav > ul a{font-size:.85rem;letter-spacing:.1em}}

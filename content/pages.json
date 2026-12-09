@@ -115,6 +115,16 @@
           "hidden": false
         },
         {
+          "type": "reviews",
+          "eyebrow": "Fan love",
+          "heading": "What people are saying",
+          "limit": 3,
+          "featuredOnly": true,
+          "moreLabel": "Read more reviews",
+          "moreUrl": "/reviews/",
+          "hidden": false
+        },
+        {
           "type": "video",
           "eyebrow": "As seen with Rick Beato",
           "heading": "Rick Beato & Bumblefoot on Shavrock",
@@ -160,7 +170,7 @@
           "hidden": false
         }
       ],
-      "hideFromNav": false
+      "hideFromNav": true
     },
     {
       "slug": "about",
@@ -346,6 +356,11 @@
               "label": "My Simple Mind (single)",
               "url": "https://distrokid.com/hyperfollow/shavrock/my-simple-mind",
               "icon": "music"
+            },
+            {
+              "label": "Lyrics",
+              "url": "/lyrics/",
+              "icon": "music"
             }
           ],
           "embed": "https://open.spotify.com/embed/artist/07AwXz5uRokamKKGdSH6KS",
@@ -354,6 +369,34 @@
         }
       ],
       "hideFromNav": false
+    },
+    {
+      "slug": "lyrics",
+      "title": "Lyrics",
+      "navLabel": "Lyrics",
+      "visible": true,
+      "hideFromNav": false,
+      "sections": [
+        {
+          "type": "hero",
+          "height": "short",
+          "image": "/uploads/band-photo.jpg",
+          "showLogo": false,
+          "eyebrow": "Shavrock",
+          "heading": "Lyrics",
+          "subheading": "Sing every word with us",
+          "buttons": [],
+          "hidden": false
+        },
+        {
+          "type": "lyrics",
+          "heading": "",
+          "text": "",
+          "show": "all",
+          "showLiveButton": true,
+          "hidden": false
+        }
+      ]
     },
     {
       "slug": "photos",
@@ -418,6 +461,81 @@
         }
       ],
       "hideFromNav": false
+    },
+    {
+      "slug": "reviews",
+      "title": "Fan Reviews",
+      "navLabel": "Reviews",
+      "visible": true,
+      "hideFromNav": false,
+      "sections": [
+        {
+          "type": "hero",
+          "height": "short",
+          "image": "/uploads/band-photo.jpg",
+          "showLogo": false,
+          "eyebrow": "Shavrock",
+          "heading": "What People Are Saying",
+          "subheading": "From the crowd, the comments and the critics",
+          "buttons": [],
+          "hidden": false
+        },
+        {
+          "type": "reviews",
+          "eyebrow": "",
+          "heading": "",
+          "limit": 0,
+          "featuredOnly": false,
+          "moreLabel": "",
+          "moreUrl": "",
+          "hidden": false
+        },
+        {
+          "type": "social",
+          "heading": "Tag us in your review",
+          "hidden": false
+        }
+      ]
+    },
+    {
+      "slug": "press",
+      "title": "Press & Interviews",
+      "navLabel": "Press",
+      "visible": true,
+      "hideFromNav": false,
+      "sections": [
+        {
+          "type": "hero",
+          "height": "short",
+          "image": "/uploads/band-photo.jpg",
+          "showLogo": false,
+          "eyebrow": "Shavrock",
+          "heading": "Press & Interviews",
+          "subheading": "Interviews, livestreams and features",
+          "buttons": [],
+          "hidden": false
+        },
+        {
+          "type": "media",
+          "eyebrow": "",
+          "heading": "",
+          "show": "all",
+          "limit": 0,
+          "moreLabel": "",
+          "moreUrl": "",
+          "hidden": false
+        },
+        {
+          "type": "booking",
+          "heading": "Media & interview requests",
+          "text": "Want to interview Shavrock, feature a song or host a livestream? Get in touch.",
+          "buttonLabel": "Contact the band",
+          "buttonUrl": "/contact/",
+          "phone": "",
+          "email": "theshavrockband@gmail.com",
+          "hidden": false
+        }
+      ]
     },
     {
       "slug": "contact",

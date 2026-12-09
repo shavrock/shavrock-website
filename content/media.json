@@ -1,0 +1,34 @@
+{
+  "items": [
+    {
+      "type": "video",
+      "title": "Rick Beato & Bumblefoot talk about Shavrock",
+      "outlet": "YouTube Shorts",
+      "date": "",
+      "time": "",
+      "url": "https://www.youtube.com/shorts/VcfmaNPrsic",
+      "description": "Music YouTuber Rick Beato and Ron “Bumblefoot” Thal — producer of Hope Found Me — talk about the band.",
+      "embed": true
+    },
+    {
+      "type": "article",
+      "title": "Bring Shavrock to Your Community for an Unforgettable Night of Entertainment",
+      "outlet": "VIN News",
+      "date": "2026-09-02",
+      "time": "",
+      "url": "https://vinnews.com/2026/09/02/bring-shavrock-to-your-community-for-an-unforgettable-night-of-entertainment/",
+      "description": "A feature on the band’s story, the Bumblefoot-produced debut album and booking Shavrock for community events.",
+      "embed": false
+    },
+    {
+      "type": "livestream",
+      "title": "Hope Found Me — signed CD live event",
+      "outlet": "TalkShopLive",
+      "date": "",
+      "time": "",
+      "url": "https://talkshop.live/watch/FavrEjeu9cd0",
+      "description": "Watch the band’s live virtual event and grab an autographed copy of Hope Found Me.",
+      "embed": false
+    }
+  ]
+}

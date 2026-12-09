@@ -1,0 +1,67 @@
+{
+  "reviews": [
+    {
+      "quote": "EXCELLENT!!!!",
+      "name": "Ron “Bumblefoot” Thal",
+      "detail": "Guitarist (ex-Guns N’ Roses), on “My Simple Mind”",
+      "source": "youtube",
+      "url": "https://www.youtube.com/watch?v=SPZyjexQAmA",
+      "date": "2026-07",
+      "featured": true
+    },
+    {
+      "quote": "SHAVROCK ROCKED THE HOUSE! The boys from SHAVROCK put on an absolutely awesome concert last night at the Chabad UMW Shining Lights Gala in Fredericksburg, Virginia!",
+      "name": "Josh Broide",
+      "detail": "Shining Lights Gala, Fredericksburg, VA",
+      "source": "facebook",
+      "url": "https://www.facebook.com/broide/posts/10162960416085672/",
+      "date": "2026-12",
+      "featured": true
+    },
+    {
+      "quote": "I finally got to see them live a few days ago and let me tell you, they BROUGHT IT!!! SHAVROCK are poised, in my opinion, for big things in the hard rock circuit.",
+      "name": "@raychaos57",
+      "detail": "Baltimore fan, on YouTube",
+      "source": "youtube",
+      "url": "https://www.youtube.com/watch?v=SPZyjexQAmA&lc=UgxaOEtiGx4w_AiKZsd4AaABAg",
+      "date": "2026-07",
+      "featured": true
+    },
+    {
+      "quote": "Polished production for that world-class sound and a most catchy chorus. My Simple Mind is an earworm that will stay with me for a long time.",
+      "name": "Patrice Dussault",
+      "detail": "on YouTube",
+      "source": "youtube",
+      "url": "https://www.youtube.com/watch?v=SPZyjexQAmA",
+      "date": "2026-07",
+      "featured": false
+    },
+    {
+      "quote": "“My Simple Mind” has one of those rare qualities that stays with you long after the music ends. The lyrics are thoughtful, the melody is memorable, and the production is outstanding.",
+      "name": "Josh Broide",
+      "detail": "on YouTube",
+      "source": "youtube",
+      "url": "https://www.youtube.com/watch?v=SPZyjexQAmA",
+      "date": "2026-07",
+      "featured": false
+    },
+    {
+      "quote": "Thank you Instagram for turning me on to Shavrock!",
+      "name": "@gbobclark",
+      "detail": "on YouTube",
+      "source": "youtube",
+      "url": "https://www.youtube.com/watch?v=SPZyjexQAmA",
+      "date": "2026-07",
+      "featured": false
+    },
+    {
+      "quote": "The drums sound great on this song.",
+      "name": "@VlastContracting",
+      "detail": "on YouTube",
+      "source": "youtube",
+      "url": "https://www.youtube.com/watch?v=SPZyjexQAmA",
+      "date": "2026-07",
+      "featured": false
+    }
+  ]
+}

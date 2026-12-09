@@ -715,6 +715,130 @@ collections:
             widget: boolean
             default: false
             required: false
+        - name: lyrics
+          label: Lyrics
+          widget: object
+          summary: Lyrics
+          hint: Songs come from the Songs & Lyrics section
+          fields:
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: text
+            label: Intro text (optional)
+            widget: text
+            required: false
+            hint: Leave a blank line between paragraphs. **bold**, *italic*, [link text](https://…)
+          - name: show
+            label: Which songs
+            widget: select
+            options:
+            - label: All songs
+              value: all
+            - label: Only tonight's setlist
+              value: setlist
+            required: true
+            default: all
+          - name: showLiveButton
+            label: Show the 'Open Live Mode' button
+            widget: boolean
+            default: true
+            required: false
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: reviews
+          label: Fan reviews
+          widget: object
+          summary: '{{heading}}'
+          hint: Reviews come from the Fan Reviews section
+          fields:
+          - name: eyebrow
+            label: Small text above heading
+            widget: string
+            required: false
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: limit
+            label: How many to show (0 = all)
+            widget: number
+            value_type: int
+            min: 0
+            default: 0
+            required: false
+          - name: featuredOnly
+            label: Only show reviews marked 'featured'
+            widget: boolean
+            default: false
+            required: false
+          - name: moreLabel
+            label: '''See more'' button text'
+            widget: string
+            required: false
+            hint: e.g. All tour dates (leave blank for none)
+          - name: moreUrl
+            label: '''See more'' button link'
+            widget: string
+            required: false
+            hint: A full web address (https://…) or a page on this site like /tour
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
+        - name: media
+          label: Press & interviews
+          widget: object
+          summary: '{{heading}}'
+          hint: Items come from the Press & Interviews section
+          fields:
+          - name: eyebrow
+            label: Small text above heading
+            widget: string
+            required: false
+          - name: heading
+            label: Heading
+            widget: string
+            required: false
+          - name: show
+            label: Which items
+            widget: select
+            options:
+            - label: Everything (upcoming first)
+              value: all
+            - label: Only upcoming
+              value: upcoming
+            - label: Only past
+              value: past
+            required: true
+            default: all
+          - name: limit
+            label: How many (0 = all)
+            widget: number
+            value_type: int
+            min: 0
+            default: 0
+            required: false
+          - name: moreLabel
+            label: '''See more'' button text'
+            widget: string
+            required: false
+            hint: e.g. All tour dates (leave blank for none)
+          - name: moreUrl
+            label: '''See more'' button link'
+            widget: string
+            required: false
+            hint: A full web address (https://…) or a page on this site like /tour
+          - name: hidden
+            label: Hide this widget (keeps it saved but not shown)
+            widget: boolean
+            default: false
+            required: false
         - name: social
           label: Social icons
           widget: object
@@ -824,6 +948,233 @@ collections:
       - name: notes
         label: Note (e.g. All ages, with special guests)
         widget: string
+        required: false
+- name: songs
+  label: Songs & Lyrics
+  icon: lyrics
+  editor:
+    preview: false
+  files:
+  - name: songs
+    label: All songs
+    file: content/songs.json
+    format: json
+    fields:
+    - name: songs
+      label: Songs
+      label_singular: Song
+      widget: list
+      collapsed: true
+      summary: '{{title}}'
+      hint: Every song with lyrics. Add new songs here, then put them in the Setlist.
+      fields:
+      - name: title
+        label: Song title
+        widget: string
+        required: true
+      - name: slug
+        label: Short ID
+        widget: string
+        required: false
+        hint: Lowercase with dashes, e.g. my-simple-mind. Leave as is once set — the setlist uses it.
+      - name: mood
+        label: Song type
+        widget: select
+        options:
+        - label: Rock / fast
+          value: rock
+        - label: Slow / ballad
+          value: slow
+        required: true
+        hint: Slow songs are a good time to switch fans' phones to the flame.
+        default: rock
+      - name: bpm
+        label: Tempo (BPM, optional)
+        widget: number
+        value_type: int
+        min: 0
+        default: 0
+        required: false
+        hint: Pre-sets the flash speed for solos. You can also tap the tempo live.
+      - name: lyrics
+        label: Lyrics
+        widget: text
+        required: false
+        hint: One line per lyric line. Leave a blank line between verses/choruses. Text in (brackets) at the end of a line shows as a smaller translation.
+- name: setlist
+  label: Setlist
+  icon: queue_music
+  editor:
+    preview: false
+  files:
+  - name: setlist
+    label: Tonight's setlist
+    file: content/setlist.json
+    format: json
+    fields:
+    - name: title
+      label: Setlist name
+      widget: string
+      required: false
+      default: Tonight's setlist
+    - name: songs
+      label: Songs in order
+      label_singular: Song
+      widget: list
+      summary: '{{song}}'
+      hint: Drag to change the order. This is the order fans see in Live Mode.
+      fields:
+      - name: song
+        label: Song
+        widget: relation
+        collection: songs
+        file: songs
+        value_field: songs.*.slug
+        search_fields:
+        - songs.*.title
+        display_fields:
+        - songs.*.title
+- name: reviews
+  label: Fan Reviews
+  icon: reviews
+  editor:
+    preview: false
+  files:
+  - name: reviews
+    label: Reviews
+    file: content/reviews.json
+    format: json
+    fields:
+    - name: reviews
+      label: Reviews
+      label_singular: Review
+      widget: list
+      collapsed: true
+      summary: '{{name}}: {{quote}}'
+      hint: Copy the words from a comment or post. Order here = order on the site.
+      fields:
+      - name: quote
+        label: What they said
+        widget: text
+        required: true
+      - name: name
+        label: Name or @handle
+        widget: string
+        required: true
+      - name: detail
+        label: Who they are / where (optional)
+        widget: string
+        required: false
+        hint: e.g. Fan at the Fredericksburg show
+      - name: source
+        label: Where it was posted
+        widget: select
+        options:
+        - label: Facebook
+          value: facebook
+        - label: Instagram
+          value: instagram
+        - label: YouTube
+          value: youtube
+        - label: TikTok
+          value: tiktok
+        - label: Google
+          value: google
+        - label: X / Twitter
+          value: twitter
+        - label: Press
+          value: press
+        - label: Email
+          value: email
+        - label: Other
+          value: other
+        required: true
+        default: facebook
+      - name: url
+        label: Link to the post or comment (optional)
+        widget: string
+        required: false
+      - name: date
+        label: Date (optional)
+        widget: string
+        required: false
+        hint: e.g. 2026-12
+      - name: featured
+        label: Featured (shown on the home page)
+        widget: boolean
+        default: false
+        required: false
+- name: media
+  label: Press & Interviews
+  icon: mic
+  editor:
+    preview: false
+  files:
+  - name: media
+    label: Press & interviews
+    file: content/media.json
+    format: json
+    fields:
+    - name: items
+      label: Items
+      label_singular: Item
+      widget: list
+      collapsed: true
+      summary: '{{date}} {{title}}'
+      hint: Interviews, livestreams, podcasts and articles. Items with a future date show as 'Coming up'.
+      fields:
+      - name: type
+        label: Type
+        widget: select
+        options:
+        - label: Interview
+          value: interview
+        - label: Livestream
+          value: livestream
+        - label: Podcast
+          value: podcast
+        - label: Radio
+          value: radio
+        - label: TV
+          value: tv
+        - label: Article
+          value: article
+        - label: Video
+          value: video
+        required: true
+        default: interview
+      - name: title
+        label: Title
+        widget: string
+        required: true
+      - name: outlet
+        label: Show / outlet
+        widget: string
+        required: false
+        hint: e.g. VIN News, Rick Beato, WTMD
+      - name: date
+        label: Date
+        widget: datetime
+        time_format: false
+        format: YYYY-MM-DD
+        required: false
+      - name: time
+        label: Time (optional)
+        widget: string
+        required: false
+        hint: e.g. 20:00 or 8 PM — handy for upcoming livestreams
+      - name: url
+        label: Link
+        widget: string
+        required: false
+      - name: description
+        label: Short description
+        widget: text
+        required: false
+      - name: embed
+        label: Show the YouTube video right on the page
+        widget: boolean
+        default: false
         required: false
 - name: photos
   label: Photos
@@ -1045,6 +1396,11 @@ collections:
       label: Band email
       widget: string
       required: false
+    - name: liveServer
+      label: Live server address (for Live Mode sync)
+      widget: string
+      required: false
+      hint: Filled in once when the live server is set up, e.g. https://shavrock-live.yourname.workers.dev
     - name: youtubeChannelId
       label: YouTube channel ID
       widget: string
