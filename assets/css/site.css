@@ -393,8 +393,7 @@ input[type=date]{color-scheme:dark}
 .review{break-inside:avoid;margin:0 0 1.2rem;padding:1.6rem 1.5rem 1.3rem;border-radius:var(--radius);background:rgba(255,255,255,.04);border:1px solid var(--line);position:relative}
 .review.is-featured{background:linear-gradient(160deg,rgba(139,44,245,.18),rgba(255,255,255,.03) 60%)}
 .review blockquote{margin:0 0 1.2rem;font-size:1.08rem;line-height:1.6}
-.review blockquote::before{content:"\201C";display:block;height:2.2rem;font:700 4.6rem/1 var(--head);background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:.4rem}
-.review blockquote p{margin:0 0 .75em}.review blockquote p:last-child{margin-bottom:0}
+.review blockquote::before{content:"\201C";display:block;height:2.2rem;font:700 4.6rem/1 Georgia,"Times New Roman",serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:.4rem}
 .review figcaption{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
 .review figcaption strong{display:block}
 .review figcaption small{display:block;color:var(--muted);font-size:.82rem}
