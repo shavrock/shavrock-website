@@ -59,5 +59,6 @@
   "contactEmail": "theshavrockband@gmail.com",
   "formAccessKey": "",
   "siteUrl": "https://shavrock.com",
-  "youtubeChannelId": "UCJJCxyjMOOBEq-I3HrCHmkg"
+  "youtubeChannelId": "UCJJCxyjMOOBEq-I3HrCHmkg",
+  "liveServer": "https://shavrock-live.theshavrockband.workers.dev"
 }
