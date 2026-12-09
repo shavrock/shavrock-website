@@ -10,6 +10,14 @@
     "text": "Live Dec 13 at MMAE, Baltimore — get tickets",
     "url": "https://mmae.org/event/shavrock-december-2026/"
   },
+  "popup": {
+    "enabled": true,
+    "image": "/uploads/flyer-mmae-dec-13.webp",
+    "alt": "Shavrock live at the Katz Music Center, December 13, 7:30–10 PM, with special guest Avraham Rosenblum. $20 in advance, $25 at the door.",
+    "url": "https://mmae.org/event/shavrock-december-2026/",
+    "buttonText": "Get tickets",
+    "showUntil": "2026-12-13"
+  },
   "theme": {
     "bg": "#07050d",
     "surface": "#130d22",

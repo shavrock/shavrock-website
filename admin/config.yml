@@ -1315,6 +1315,41 @@ collections:
         widget: string
         required: false
         hint: A full web address (https://…) or a page on this site like /tour
+    - name: popup
+      label: Pop-up flyer (shows when someone first opens the site)
+      widget: object
+      fields:
+      - name: enabled
+        label: Show the pop-up
+        widget: boolean
+        default: false
+        required: false
+      - name: image
+        label: Flyer image
+        widget: image
+        required: false
+        choose_url: true
+      - name: alt
+        label: Flyer description (for screen readers)
+        widget: string
+        required: false
+      - name: url
+        label: Ticket link
+        widget: string
+        required: false
+        hint: A full web address (https://…) or a page on this site like /tour
+      - name: buttonText
+        label: Button text
+        widget: string
+        required: false
+        hint: e.g. Get tickets
+      - name: showUntil
+        label: Stop showing after
+        widget: datetime
+        time_format: false
+        format: YYYY-MM-DD
+        required: false
+        hint: The pop-up hides itself automatically after this date (usually the show date).
     - name: social
       label: Social & streaming icons
       widget: list

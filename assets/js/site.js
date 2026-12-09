@@ -102,3 +102,38 @@
     });
   });
 })();
+
+/* Pop-up flyer: shown once per visit, hidden after its show date */
+(() => {
+  const el = document.querySelector('.promo');
+  if (!el) return;
+  const key = 'shav-promo-' + (el.dataset.key || '');
+  const until = el.dataset.until;
+  const d = new Date();
+  const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  if (until && today > until) return;
+  try { if (sessionStorage.getItem(key)) return; } catch (_) {}
+  const lastFocus = document.activeElement;
+  const close = () => {
+    try { sessionStorage.setItem(key, '1'); } catch (_) {}
+    el.classList.remove('is-open');
+    document.documentElement.classList.remove('promo-lock');
+    document.removeEventListener('keydown', onKey);
+    setTimeout(() => { el.hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }, 350);
+  };
+  const onKey = (ev) => { if (ev.key === 'Escape') close(); };
+  el.querySelector('.promo-close').addEventListener('click', close);
+  el.querySelector('.promo-skip').addEventListener('click', close);
+  el.querySelector('.promo-backdrop').addEventListener('click', close);
+  el.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { try { sessionStorage.setItem(key, '1'); } catch (_) {} setTimeout(close, 50); }));
+  const open = () => {
+    el.hidden = false;
+    document.documentElement.classList.add('promo-lock');
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('is-open')));
+    document.addEventListener('keydown', onKey);
+    setTimeout(() => el.querySelector('.promo-close').focus({ preventScroll: true }), 400);
+  };
+  const im = el.querySelector('img');
+  const go = () => setTimeout(open, 700);
+  if (im.complete) go(); else { im.addEventListener('load', go, { once: true }); im.addEventListener('error', () => {}, { once: true }); }
+})();

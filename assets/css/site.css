@@ -420,3 +420,24 @@ input[type=date]{color-scheme:dark}
 /* More tabs: switch to the menu button a bit earlier and hide header icons on mid-size screens */
 @media (max-width:1600px) and (min-width:901px){.nav-extra .socials{display:none}}
 @media (max-width:1180px) and (min-width:901px){.main-nav ul{gap:1.1rem}.main-nav > ul a{font-size:.85rem;letter-spacing:.1em}}
+
+/* Pop-up flyer */
+.promo{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.promo[hidden]{display:none}
+.promo-backdrop{position:absolute;inset:0;background:rgba(4,2,10,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .35s ease}
+.promo-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;width:min(460px,100%);max-height:100%;opacity:0;transform:translateY(24px) scale(.92) rotate(-1.5deg);transition:opacity .35s ease,transform .5s cubic-bezier(.2,1.3,.4,1)}
+.promo.is-open .promo-backdrop{opacity:1}
+.promo.is-open .promo-card{opacity:1;transform:none}
+.promo-img{display:block;min-height:0;border-radius:14px;padding:3px;background:var(--grad);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 20px 60px rgba(0,0,0,.6),0 0 60px rgba(47,107,255,.35),0 0 90px rgba(255,45,75,.25);animation:promoGlow 3.2s ease-in-out infinite alternate}
+.promo-img img{display:block;width:100%;height:auto;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);object-fit:contain;border-radius:11px;background:#000}
+@keyframes promoGlow{from{box-shadow:0 0 0 1px rgba(255,255,255,.08),0 20px 60px rgba(0,0,0,.6),0 0 50px rgba(47,107,255,.35),0 0 80px rgba(139,44,245,.2)}to{box-shadow:0 0 0 1px rgba(255,255,255,.08),0 20px 60px rgba(0,0,0,.6),0 0 60px rgba(255,45,75,.35),0 0 100px rgba(255,138,31,.25)}}
+.promo-actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px 18px}
+.promo-actions .btn{font-size:1.05rem;padding:.85rem 1.6rem}
+.promo-skip{background:none;border:0;color:var(--muted);font:inherit;font-size:.95rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:.5rem}
+.promo-skip:hover{color:var(--text)}
+.promo-close{position:absolute;top:-12px;right:-12px;z-index:2;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(14,10,24,.92);color:#fff;font-size:1.7rem;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.5);transition:transform .2s}
+.promo-close:hover{transform:rotate(90deg) scale(1.08)}
+html.promo-lock{overflow:hidden}
+@media (max-width:520px){.promo-close{top:-8px;right:-6px}}
+@media (prefers-reduced-motion:reduce){.promo-card,.promo-backdrop{transition:none}.promo-img{animation:none}}
+.promo-close:focus{outline:0}.promo-close:focus-visible{outline:2px solid rgba(255,255,255,.55);outline-offset:2px}
