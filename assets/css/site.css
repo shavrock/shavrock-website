@@ -441,3 +441,6 @@ html.promo-lock{overflow:hidden}
 @media (max-width:520px){.promo-close{top:-8px;right:-6px}}
 @media (prefers-reduced-motion:reduce){.promo-card,.promo-backdrop{transition:none}.promo-img{animation:none}}
 .promo-close:focus{outline:0}.promo-close:focus-visible{outline:2px solid rgba(255,255,255,.55);outline-offset:2px}
+.credit{display:grid;justify-items:center;gap:.5rem;margin-top:.25rem;color:var(--muted);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+.credit-logo{display:block;width:34px;height:38px;background:var(--muted);-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat;transition:background .3s}
+.credit:hover{opacity:1}.credit:hover .credit-logo{background:var(--grad)}
