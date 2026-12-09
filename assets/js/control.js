@@ -7,6 +7,13 @@
   const flat = (slug) => (songs[slug]?.stanzas || []).flat();
   const KEY = 'shav-live-pin';
 
+  let role = null;
+  const fmt = (t) => new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  function showSP(sp) {
+    $('spPin').textContent = sp ? sp.pin : '—';
+    $('spExp').textContent = sp ? `Works until ${fmt(sp.expires)}` : 'No show PIN right now';
+    $('spClear').disabled = !sp;
+  }
   let ws = null, authed = false, offset = 0, best = Infinity;
   let st = { song: null, line: -1, mode: 'lyrics', bpm: 120, beatAt: 0 };
   let pin = (() => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } })();
@@ -35,9 +42,21 @@
       if (m.t === 'state' && m.state) { st = { ...st, ...m.state }; render(); }
       if (m.t === 'auth') {
         authed = !!m.ok;
-        if (authed) { try { localStorage.setItem(KEY, pin); } catch (e) {} $('pinBox').hidden = true; $('panel').hidden = false; render(); }
-        else { showPin('That PIN didn’t work.'); }
+        if (authed) {
+          role = m.role;
+          try { localStorage.setItem(KEY, pin); } catch (e) {}
+          $('pinBox').hidden = true; $('panel').hidden = false;
+          $('adminBox').hidden = role !== 'admin';
+          if (role === 'admin') showSP(m.showPin);
+          $('roleNote').textContent = role === 'admin' ? 'Signed in with the admin PIN.' : (m.expires ? `Show PIN works until ${fmt(m.expires)}.` : '');
+          render();
+        } else {
+          try { localStorage.removeItem(KEY); } catch (e) {}
+          const why = { expired: 'That show PIN has expired. Ask the band for tonight’s PIN.', changed: 'The show PIN was changed or turned off. Enter the new PIN.', locked: 'Too many wrong tries. Show PINs are paused for 10 minutes.' };
+          showPin(why[m.reason] || 'That PIN didn’t work.');
+        }
       }
+      if (m.t === 'showpin') showSP(m.showPin);
       if (m.t === 'count') { const k = Math.max(0, m.n - 1); $('cCount').textContent = `👥 ${k} phone${k === 1 ? '' : 's'}`; }
     };
     ws.onclose = () => { status('off', 'Reconnecting…'); setTimeout(connect, 2000); };
@@ -48,7 +67,9 @@
   function showPin(msg = '') { $('panel').hidden = true; $('pinBox').hidden = false; $('pinMsg').textContent = msg; }
   $('pinGo').addEventListener('click', () => { pin = $('pin').value.trim(); send({ t: 'auth', pin }); });
   $('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('pinGo').click(); });
-  $('lock').addEventListener('click', () => { pin = ''; try { localStorage.removeItem(KEY); } catch (e) {} authed = false; showPin(); });
+  $('spNew').addEventListener('click', () => { if (!$('spClear').disabled && !confirm('Make a new show PIN? Anyone using the current one will be signed out.')) return; send({ t: 'showpin', pin, action: 'new' }); });
+  $('spClear').addEventListener('click', () => { if (confirm('Turn off the show PIN? Crew using it will be signed out.')) send({ t: 'showpin', pin, action: 'clear' }); });
+  $('lock').addEventListener('click', () => { pin = ''; try { localStorage.removeItem(KEY); } catch (e) {} authed = false; role = null; showPin(); });
 
   /* ---- setlist ---- */
   $('cSetlist').innerHTML = order.map((s, i) => `<button type="button" data-slug="${s}"><span>${i + 1}</span>${songs[s].title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}${songs[s].bpm ? `<small>${songs[s].bpm} bpm</small>` : ''}</button>`).join('');

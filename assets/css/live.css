@@ -90,3 +90,10 @@ body.has-live .ln{color:rgba(243,239,250,.55)}
 .ct-setlist button small{margin-left:auto;color:var(--muted);font-size:.7rem}
 .ct-setlist button.on{border-color:var(--a3);background:#22101a}
 @media (max-width:560px){.ct-modes{grid-template-columns:repeat(2,1fr)}}
+.ct-admin{margin-top:2rem;padding:1.2rem;border:1px solid #2a2440;border-radius:16px;background:#0d0a16}
+.ct-admin h2{margin-top:0}
+.ct-showpin{display:grid;justify-items:center;gap:.3rem;margin:1rem 0}
+.ct-showpin span{font:700 2.8rem/1 var(--head);letter-spacing:.3em;padding-left:.3em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ct-showpin small{color:var(--muted)}
+.ct-admin button:disabled{opacity:.35}
+.ct-admin .ct-nav{grid-template-columns:1fr 1fr}.ct-admin .ct-big{font-size:1rem;padding:1rem .8rem;min-height:0}
