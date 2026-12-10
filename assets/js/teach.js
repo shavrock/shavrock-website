@@ -8,6 +8,10 @@
   let pin = (() => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } })();
   let ws = null, profiles = {}, slug = D.songs[0] ? D.songs[0].slug : null;
   let t0 = 0, line = -1, offs = [], frames = [], clockTimer = null, recording = false;
+  let src = 'live', player = null, playerReady = false, listenSrc = 'mic';
+  // In video mode, time is the video's own position, so pausing, rewinding or skipping doesn't matter
+  const clock = () => (src === 'video' && playerReady ? Math.round(player.getCurrentTime() * 1000) : Date.now());
+  const playing = () => src !== 'video' || (playerReady && player.getPlayerState() === 1);
 
   const status = (s, t) => { const el = $('cStatus'); el.dataset.state = s; el.querySelector('span').textContent = t; };
   const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
@@ -46,9 +50,55 @@
   $('micBtn').addEventListener('click', async () => {
     if (L.on) { L.stop(); $('micBtn').textContent = 'Turn on microphone'; $('meter').style.width = '0'; return; }
     try {
-      await L.start((f) => { $('meter').style.width = (f[12] / 9 * 100) + '%'; if (recording) frames.push(f); });
-      $('micBtn').textContent = 'Turn off microphone'; $('micMsg').textContent = '🎤 Listening. The bar should jump when the band plays.';
+      await L.start(onFrame, 'mic'); listenSrc = 'mic';
+      $('micBtn').textContent = 'Turn off microphone'; $('micMsg').textContent = src === 'video' ? '🎤 Listening through the microphone. Play the video out loud (not on headphones).' : '🎤 Listening. The bar should jump when the band plays.';
     } catch (e) { $('micMsg').textContent = 'Couldn’t use the microphone. Allow microphone access for this site in the browser settings.'; }
+  });
+  $('tabBtn').addEventListener('click', async () => {
+    if (L.on) L.stop();
+    try {
+      await L.start(onFrame, 'tab'); listenSrc = 'tab';
+      $('micBtn').textContent = 'Stop listening'; $('micMsg').textContent = '🔊 Listening to this tab’s sound directly. You can turn your volume down.';
+    } catch (e) {
+      $('micBtn').textContent = 'Turn on microphone';
+      $('micMsg').textContent = e && e.message === 'no-tab-audio' ? 'No sound was shared. Try again and tick “Also share tab audio”.' : 'Tab sound wasn’t shared. Use the microphone instead, or try again in desktop Chrome.';
+    }
+  });
+  function onFrame(f) {
+    $('meter').style.width = (f[12] / 9 * 100) + '%';
+    if (!recording || !playing()) return;
+    if (src === 'video') { const i = Math.round((clock() - t0) / 200); if (i >= 0 && i < 3600) frames[i] = f; }   // place by video time
+    else frames.push(f);
+  }
+
+  /* teaching from a video */
+  const ytId = (u) => { const m = String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(u) ? u : null); };
+  document.querySelectorAll('[data-src]').forEach((b) => b.addEventListener('click', () => {
+    if (recording) { alert('Finish or discard the song you’re teaching first.'); return; }
+    src = b.dataset.src;
+    document.querySelectorAll('[data-src]').forEach((x) => x.classList.toggle('on', x === b));
+    $('videoBox').hidden = src !== 'video';
+    $('tabBtn').hidden = !(src === 'video' && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
+    $('startBtn').textContent = src === 'video' ? '▶ Song starts here' : '▶ Start song';
+  }));
+  try { const last = JSON.parse(localStorage.getItem('shav-teach-video') || 'null'); if (last) $('vidUrl').value = last.url; } catch (e) {}
+  function loadYT() {
+    return new Promise((res) => {
+      if (window.YT && window.YT.Player) return res();
+      window.onYouTubeIframeAPIReady = res;
+      const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc);
+    });
+  }
+  $('vidLoad').addEventListener('click', async () => {
+    const id = ytId($('vidUrl').value.trim());
+    if (!id) { alert('That doesn’t look like a YouTube link.'); return; }
+    let startAt = 0;
+    try { const last = JSON.parse(localStorage.getItem('shav-teach-video') || 'null'); if (last && last.id === id) startAt = Math.floor(last.t || 0); } catch (e) {}
+    await loadYT();
+    if (player) { player.loadVideoById({ videoId: id, startSeconds: startAt }); return; }
+    player = new YT.Player('ytPlayer', { videoId: id, playerVars: { start: startAt, rel: 0, playsinline: 1, modestbranding: 1 },
+      events: { onReady: () => { playerReady = true; }, onStateChange: () => { if (recording) draw(); } } });
+    setInterval(() => { if (playerReady) { try { localStorage.setItem('shav-teach-video', JSON.stringify({ url: $('vidUrl').value.trim(), id: ytId($('vidUrl').value.trim()), t: player.getCurrentTime() })); } catch (e) {} } }, 3000);
   });
 
   /* teaching a run */
@@ -61,16 +111,17 @@
     $('tNext').textContent = ls[line + 1] || (line >= ls.length - 1 ? '— last line: tap “Song finished” when the song ends —' : '');
   }
   $('startBtn').addEventListener('click', () => {
-    if (!L.on) { if (!confirm('The microphone is off, so only the timing will be learned (not the sound). Start anyway?')) return; }
-    recording = true; t0 = Date.now(); line = -1; offs = []; frames = [];
+    if (!L.on) { if (!confirm('Listening is off, so only the timing will be learned (not the sound). Start anyway?')) return; }
+    if (src === 'video' && !playerReady) { alert('Load the video first, then press play.'); return; }
+    recording = true; t0 = clock(); line = -1; offs = []; frames = [];
     $('before').hidden = true; $('during').hidden = false; $('saved').hidden = true;
-    clockTimer = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $('clock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, 250);
+    clockTimer = setInterval(() => { const s = Math.max(0, Math.floor((clock() - t0) / 1000)); $('clock').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + (playing() ? '' : '  ⏸'); }, 250);
     draw();
   });
   function step(d) {
     if (!recording) { if (d > 0) $('startBtn').click(); return; }
     const n = songs[slug].lines.length;
-    if (d > 0 && line < n - 1) { line++; offs[line] = Date.now() - t0; }
+    if (d > 0 && line < n - 1) { line++; offs[line] = Math.max(0, clock() - t0); }
     if (d < 0 && line >= 0) { offs.length = line; line--; }
     draw();
   }
@@ -86,8 +137,11 @@
     if (tapped < 2) { alert('Tap Next line as the lines are sung (at least two) before saving.'); return; }
     const n = songs[slug].lines.length;
     const full = Array.from({ length: n }, (_, i) => (offs[i] == null ? null : offs[i]));
-    send({ t: 'profile', pin, action: 'teach', slug, offsets: full, feat: L.encode(frames) });
-    const secs = Math.round((Date.now() - t0) / 1000), withSound = frames.length > 10;
+    // fill any gaps (paused or skipped parts) with silence so the recording lines up with the timing
+    const filled = Array.from({ length: frames.length }, (_, i) => frames[i] || new Array(13).fill(0));
+    const heard = filled.filter((f) => f[12] > 0).length;
+    send({ t: 'profile', pin, action: 'teach', slug, offsets: full, feat: heard > 10 ? L.encode(filled) : '' });
+    const secs = Math.round((clock() - t0) / 1000), withSound = heard > 10;
     reset();
     $('saved').hidden = false;
     $('saved').textContent = `✓ Saved: ${tapped} of ${n} lines over ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}${withSound ? ', with the song’s sound' : ''}.`;

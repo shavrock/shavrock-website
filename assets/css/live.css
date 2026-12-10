@@ -269,3 +269,10 @@ body.follow-off #backLive{display:none!important}
 .tc-end .ct-big{font-size:1rem;padding:1rem .6rem}
 .tc-saved{margin:.8rem 0 0;padding:.8rem 1rem;border-radius:12px;background:#0b1a12;border:1px solid #1f6b3a;color:#7ee2a0}
 .ct-hint a{color:#fff}
+.tc-src{grid-template-columns:1fr 1fr;margin-bottom:.6rem}
+.tc-video{margin-top:.4rem}
+.tc-url{display:grid;grid-template-columns:1fr auto;gap:.4rem;margin-bottom:.6rem}
+.tc-url input{padding:.75rem .8rem;border-radius:10px;border:1px solid #2a2440;background:#111;color:#fff;font-size:1rem;min-width:0}
+.tc-frame{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;border:1px solid #2a2440}
+.tc-frame iframe,.tc-frame #ytPlayer{position:absolute;inset:0;width:100%;height:100%}
+.ct-auto-row .ct-small{white-space:nowrap}

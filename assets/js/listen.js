@@ -5,10 +5,17 @@ window.ShavListen = (() => {
   const RATE = 5;                    // frames per second
   let ctx = null, stream = null, an = null, timer = null, freq = null, wave = null, onFrame = null;
 
-  async function start(cb) {
+  // source 'mic' (default) or 'tab': the sound playing in this browser tab (desktop Chrome: tick "Share tab audio")
+  async function start(cb, source) {
     onFrame = cb;
     if (timer) return true;
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (source === 'tab') {
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, preferCurrentTab: true, selfBrowserSurface: 'include', systemAudio: 'include' });
+      stream.getVideoTracks().forEach((t) => t.stop());
+      if (!stream.getAudioTracks().length) { stream.getTracks().forEach((t) => t.stop()); throw new Error('no-tab-audio'); }
+    } else {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    }
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === 'suspended') await ctx.resume();
     an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0.5;
