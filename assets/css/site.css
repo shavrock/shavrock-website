@@ -444,3 +444,4 @@ html.promo-lock{overflow:hidden}
 .credit{display:grid;justify-items:center;gap:.5rem;margin-top:.25rem;color:var(--muted);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
 .credit-logo{display:block;width:34px;height:38px;background:var(--muted);-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat;transition:background .3s}
 .credit:hover{opacity:1}.credit:hover .credit-logo{background:var(--grad)}
+.song-artist{margin:-.4rem 0 .8rem;color:var(--muted);font-size:.9rem}

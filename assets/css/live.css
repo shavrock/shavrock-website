@@ -146,3 +146,28 @@ body.has-live .ln{color:rgba(243,239,250,.55)}
 .ct-setlist button.extra{border-style:dashed;border-color:#ff8a1f}
 .ct-setlist button em{margin-left:auto;font-style:normal;font-size:.65rem;letter-spacing:.1em;text-transform:uppercase;color:#ff8a1f}
 .ct-setlist button .rm{font-style:normal;margin-left:.4rem;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:#2a1414;color:#ff9a9a;flex:none}
+.lv-artist{margin:-.6rem 0 1.2rem;color:var(--muted);font-size:.9rem;letter-spacing:.04em}
+.lv-empty small{display:block;margin-top:.5rem;color:var(--muted);font-size:.85rem}
+.ct-setlist button small.cv{margin-left:auto;font-size:.62rem;letter-spacing:.1em;text-transform:uppercase;color:#19c2c9}
+.ct-shows{margin-top:1.5rem;padding:1rem;border:1px solid #2a2440;border-radius:16px;background:#0b0912}
+.ct-shows h2{margin-top:0}
+.ct-savebar{display:grid;grid-template-columns:1fr auto;gap:.5rem}
+.ct-savebar input{padding:.7rem .8rem;border-radius:10px;border:1px solid #2a2440;background:#111;color:#fff;font-size:1rem;min-width:0}
+.ct-savebar input[type=date]{color-scheme:dark}
+.ct-savebar button{grid-column:1/-1;padding:.8rem;background:var(--grad);border:0}
+.ct-upd{width:100%;margin-top:.5rem;padding:.8rem}
+.ct-changed{color:#ff8a1f;font-style:normal}
+.ct-shlist{list-style:none;margin:1rem 0 0;padding:0;display:grid;gap:.4rem}
+.ct-shlist>li{border:1px solid #2a2440;border-radius:12px;background:#0c0a14}
+.ct-shlist>li.on{border-color:var(--a3)}
+.ct-shlist>li.empty{padding:.8rem;color:var(--muted)}
+.ct-shlist summary{display:grid;grid-template-columns:auto 1fr auto;gap:.2rem .8rem;align-items:center;padding:.75rem .9rem;cursor:pointer;list-style:none}
+.ct-shlist summary::-webkit-details-marker{display:none}
+.ct-shlist .d{font:600 .78rem var(--head);letter-spacing:.06em;color:var(--muted)}
+.ct-shlist .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-shlist .c{font-size:.75rem;color:var(--muted)}
+.ct-shlist details ol{margin:0 .9rem .6rem;padding-left:1.4rem;color:#d8d3e6;font-size:.9rem;columns:2;column-gap:1.5rem}
+.ct-shlist .acts{display:flex;gap:.5rem;padding:0 .9rem .9rem}
+.ct-shlist .acts button{flex:1;padding:.7rem;border-radius:10px;border:1px solid #3a2f5c;background:#16112a;font-weight:600}
+.ct-shlist .acts .del{flex:0 0 auto;color:#ff9a9a;border-color:#4a2222;background:#1a0d0d}
+@media (max-width:560px){.ct-shlist details ol{columns:1}}

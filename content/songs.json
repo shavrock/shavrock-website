@@ -90,6 +90,86 @@
       "mood": "rock",
       "bpm": 0,
       "lyrics": ""
+    },
+    {
+      "title": "Wake Me Up",
+      "slug": "wake-me-up",
+      "artist": "Cover · originally by Avicii",
+      "mood": "rock",
+      "bpm": 0,
+      "lyrics": ""
+    },
+    {
+      "title": "The Weight",
+      "slug": "the-weight",
+      "artist": "Cover · originally by The Band",
+      "mood": "slow",
+      "bpm": 0,
+      "lyrics": ""
+    },
+    {
+      "title": "Mekol Melamdai",
+      "slug": "mekol-melamdai",
+      "artist": "Cover · originally by Avraham Rosenblum & the Diaspora Yeshiva Band",
+      "mood": "rock",
+      "bpm": 0,
+      "lyrics": "מִכׇּל מְלַמְּדַי הִשְׂכַּלְתִּי\nMikol m'lamdai hiskalti (From all my teachers I have gained understanding)\nכִּי עֵדְוֺתֶיךָ שִׂיחָה לִּי\nKi eidvosecha sicha li (for Your testimonies are my meditation — Psalm 119:99)"
+    },
+    {
+      "title": "Hafachta",
+      "slug": "hafachta",
+      "artist": "Cover · originally by Avraham Rosenblum & the Diaspora Yeshiva Band",
+      "mood": "rock",
+      "bpm": 0,
+      "lyrics": "הָפַכְתָּ מִסְפְּדִי לְמָחוֹל לִי\nHafachta mispedi l'machol li (You turned my mourning into dancing)\nפִּתַּחְתָּ שַׂקִּי וַתְּאַזְּרֵנִי שִׂמְחָה\nPitachta saki vat'azreini simcha (You loosened my sackcloth and wrapped me in joy — Psalm 30:12)"
+    },
+    {
+      "title": "Dreams",
+      "slug": "dreams",
+      "artist": "Cover · originally by Fleetwood Mac",
+      "mood": "slow",
+      "bpm": 0,
+      "lyrics": ""
+    },
+    {
+      "title": "Separate Ways",
+      "slug": "separate-ways",
+      "artist": "Cover · originally by Journey",
+      "mood": "rock",
+      "bpm": 0,
+      "lyrics": ""
+    },
+    {
+      "title": "Zombie",
+      "slug": "zombie",
+      "artist": "Cover · originally by The Cranberries",
+      "mood": "rock",
+      "bpm": 0,
+      "lyrics": ""
+    },
+    {
+      "title": "Can't You See",
+      "slug": "cant-you-see",
+      "artist": "Cover · originally by The Marshall Tucker Band",
+      "mood": "rock",
+      "bpm": 0,
+      "lyrics": ""
+    },
+    {
+      "title": "Leaving on a Jet Plane",
+      "slug": "leaving-on-a-jet-plane",
+      "artist": "Cover · originally by John Denver",
+      "mood": "slow",
+      "bpm": 0,
+      "lyrics": ""
+    },
+    {
+      "title": "Take Me Home, Country Roads",
+      "slug": "country-roads",
+      "artist": "Cover · originally by John Denver",
+      "mood": "slow",
+      "bpm": 0,
+      "lyrics": ""
     }
   ]
 }

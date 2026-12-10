@@ -41,7 +41,7 @@
     ws.onmessage = (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (m.t === 'pong' && pings[m.id]) { const t1 = Date.now(), rtt = t1 - pings[m.id]; delete pings[m.id]; if (rtt < best) { best = rtt; offset = m.now + rtt / 2 - t1; } }
-      if (m.t === 'state' && m.state) { st = { ...st, ...m.state }; syncOrder(); render(); }
+      if (m.t === 'state' && m.state) { st = { ...st, ...m.state }; syncOrder(); render(); drawShows(); }
       if (m.t === 'auth') {
         authed = !!m.ok;
         if (authed) {
@@ -50,6 +50,8 @@
           $('pinBox').hidden = true; $('panel').hidden = false;
           $('adminBox').hidden = role !== 'admin';
           $('slEdit').hidden = role !== 'admin';
+          $('showsBox').hidden = role !== 'admin';
+          if (role === 'admin') send({ t: 'shows', pin, action: 'list' });
           if (role === 'admin') showSP(m.showPin);
           $('roleNote').textContent = role === 'admin' ? 'Signed in with the admin PIN.' : (m.expires ? `Show PIN works until ${fmt(m.expires)}.` : '');
           render();
@@ -60,6 +62,7 @@
         }
       }
       if (m.t === 'showpin') showSP(m.showPin);
+      if (m.t === 'shows') { shows = m.shows || []; drawShows(); }
       if (m.t === 'count') { const k = Math.max(0, m.n - 1); $('cCount').textContent = `👥 ${k} phone${k === 1 ? '' : 's'}`; }
     };
     ws.onclose = () => { status('off', 'Reconnecting…'); setTimeout(connect, 2000); };
@@ -97,7 +100,7 @@
     push(); syncOrder();
   });
   function drawSetlist() {
-    $('cSetlist').innerHTML = order.map((s, i) => `<button type="button" data-slug="${esc(s)}"${extras.includes(s) ? ' class="extra"' : ''}><span>${i + 1}</span>${esc(songs[s].title)}${extras.includes(s) ? '<em>extra</em><i class="rm" data-rm="' + esc(s) + '" title="Remove this extra song" role="button" aria-label="Remove">✕</i>' : songs[s].bpm ? `<small>${songs[s].bpm} bpm</small>` : ''}</button>`).join('');
+    $('cSetlist').innerHTML = order.map((s, i) => `<button type="button" data-slug="${esc(s)}"${extras.includes(s) ? ' class="extra"' : ''}><span>${i + 1}</span>${esc(songs[s].title)}${songs[s].artist ? '<small class="cv">cover</small>' : ''}${extras.includes(s) ? '<em>extra</em><i class="rm" data-rm="' + esc(s) + '" title="Remove this extra song" role="button" aria-label="Remove">✕</i>' : songs[s].bpm ? `<small>${songs[s].bpm} bpm</small>` : ''}</button>`).join('');
     $('cSetlist').querySelectorAll('.rm').forEach((x) => x.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!confirm('Remove “' + songs[x.dataset.rm].title + '” from tonight’s setlist?')) return;
@@ -113,6 +116,48 @@
     render();
   }
   $('slTitle').textContent = D.setlistTitle || 'Setlist';
+
+  /* ---- saved shows (admin PIN only) ---- */
+  let shows = [];
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const fmtDate = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : 'No date';
+  $('shDate').value = (D.nextShow && D.nextShow.date) || today();
+  $('shName').value = (D.nextShow && D.nextShow.name) || '';
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function drawShows() {
+    const cur = shows.find((x) => x.id === st.showId);
+    $('shCur').innerHTML = cur
+      ? `Now using: <strong>${esc(cur.name)}</strong> · ${fmtDate(cur.date)}${same(cur.songs, order) ? '' : ' <em class="ct-changed">(changed since saved)</em>'}`
+      : 'Save tonight’s setlist (with any extra songs) so you have a record and can use it again.';
+    $('shUpdate').hidden = !cur || same(cur.songs, order);
+    $('shUpdate').textContent = cur ? `Save changes to “${cur.name}”` : '';
+    $('shList').innerHTML = shows.length ? shows.map((x) => `<li${x.id === st.showId ? ' class="on"' : ''}>
+      <details><summary><span class="d">${fmtDate(x.date)}</span><span class="n">${esc(x.name)}</span><span class="c">${x.songs.length} songs</span></summary>
+      <ol>${x.songs.map((sl) => `<li>${esc(songs[sl] ? songs[sl].title : sl)}</li>`).join('')}</ol>
+      <div class="acts"><button type="button" data-load="${esc(x.id)}">Use this setlist tonight</button><button type="button" data-del="${esc(x.id)}" class="del">Delete</button></div></details></li>`).join('')
+      : '<li class="empty">No saved shows yet.</li>';
+  }
+  $('shSave').addEventListener('click', () => {
+    const name = $('shName').value.trim();
+    if (!name) { $('shName').focus(); return; }
+    send({ t: 'shows', pin, action: 'save', name, date: $('shDate').value, songs: order.slice() });
+  });
+  $('shUpdate').addEventListener('click', () => {
+    const cur = shows.find((x) => x.id === st.showId); if (!cur) return;
+    if (confirm(`Replace the saved setlist for “${cur.name}” with the one on screen now?`)) send({ t: 'shows', pin, action: 'update', id: cur.id, songs: order.slice() });
+  });
+  $('shList').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.load) {
+      const x = shows.find((y) => y.id === b.dataset.load); if (!x) return;
+      if (!confirm(`Use the setlist from “${x.name}” now? Fans’ phones will update right away.`)) return;
+      st.setlist = x.songs.filter((sl) => songs[sl]); st.encores = []; st.showId = x.id; push(); syncOrder(); drawShows();
+    }
+    if (b.dataset.del) {
+      const x = shows.find((y) => y.id === b.dataset.del); if (!x) return;
+      if (confirm(`Delete the saved show “${x.name}” (${fmtDate(x.date)})? This can’t be undone.`)) send({ t: 'shows', pin, action: 'delete', id: x.id });
+    }
+  });
 
   /* ---- setlist editor (admin PIN only) ---- */
   let draft = [];

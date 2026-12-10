@@ -45,9 +45,9 @@
     });
     if (!s) { main.innerHTML = '<p class="lv-empty">Pick a song from the setlist.</p>'; return; }
     let i = 0;
-    main.innerHTML = `<h1 class="lv-title">${esc(s.title)}</h1>` + (s.stanzas.length
-      ? s.stanzas.map((st) => `<p class="stanza">${st.map((l) => `<span class="ln" data-i="${i++}">${lineHtml(l)}</span>`).join('')}</p>`).join('')
-      : '<p class="lv-empty">Lyrics coming soon.</p>') + '<div class="lv-pad"></div>';
+    main.innerHTML = `<h1 class="lv-title">${esc(s.title)}</h1>` + (s.artist ? `<p class="lv-artist">${esc(s.artist)}</p>` : '') + (s.stanzas.length
+      ? s.stanzas.map((st) => `<p class="stanza">${st.map((l) => `<span class="ln" dir="auto" data-i="${i++}">${lineHtml(l)}</span>`).join('')}</p>`).join('')
+      : (s.artist ? '<p class="lv-empty">Sing along! 🎤<br><small>Lyrics aren’t shown for this cover song.</small></p>' : '<p class="lv-empty">Lyrics coming soon.</p>')) + '<div class="lv-pad"></div>';
     const sel = document.querySelector('#setlist button.on');
     if (sel) sel.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
     if (s.slug === live.song) highlight(live.line, false); else window.scrollTo({ top: 0 });

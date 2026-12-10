@@ -977,6 +977,11 @@ collections:
         widget: string
         required: false
         hint: Lowercase with dashes, e.g. my-simple-mind. Leave as is once set — the setlist uses it.
+      - name: artist
+        label: Cover credit (covers only)
+        widget: string
+        required: false
+        hint: e.g. Cover · originally by Journey. Leave empty for your own songs. Covers without lyrics show in Live Mode only, with a sing-along note.
       - name: mood
         label: Song type
         widget: select

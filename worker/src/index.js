@@ -9,7 +9,7 @@ import { DurableObject } from 'cloudflare:workers';
 const MODES = new Set(['lyrics', 'solo', 'flame', 'blackout']);
 const FLASH = new Set(['classic', 'strobe', 'sparkle', 'pulse', 'wash']);
 const SLOW = new Set(['flame', 'candle', 'bigflame', 'white']);
-const DEFAULT = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], updatedAt: 0 };
+const DEFAULT = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], showId: null, updatedAt: 0 };
 const SHOW_PIN_HOURS = 24;
 const LOCK_AFTER = 25, LOCK_WINDOW = 10 * 60 * 1000; // too many wrong PINs -> show PINs paused for 10 min
 const cors = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
@@ -36,6 +36,7 @@ function clean(s, admin) {
   // Only the admin PIN may change tonight's setlist ([] = use the website's setlist)
   // Extra / encore songs added during the show: show PIN or admin PIN
   if (Array.isArray(s.encores)) out.encores = [...new Set(s.encores.filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, 80)))].slice(0, 20);
+  if (admin && (s.showId === null || typeof s.showId === 'string')) out.showId = s.showId ? s.showId.slice(0, 40) : null;
   if (admin && Array.isArray(s.setlist)) out.setlist = s.setlist.filter((x) => typeof x === 'string' && x).slice(0, 60).map((x) => x.slice(0, 80));
   if (typeof s.song === 'string' || s.song === null) out.song = s.song ? String(s.song).slice(0, 80) : null;
   if (Number.isFinite(s.line)) out.line = Math.max(-1, Math.min(2000, Math.floor(s.line)));
@@ -51,7 +52,9 @@ export class LiveRoom extends DurableObject {
     this.state = { ...DEFAULT };
     this.fails = [];
     this.showPin = null;
+    this.shows = [];
     ctx.blockConcurrencyWhile(async () => {
+      this.shows = (await ctx.storage.get('shows')) || [];
       this.state = { ...DEFAULT, ...((await ctx.storage.get('state')) || {}) };
       this.showPin = (await ctx.storage.get('showPin')) || null;
     });
@@ -195,6 +198,36 @@ export class LiveRoom extends DurableObject {
       const sp = this.showPin;
       const expired = sp && sp.expires <= Date.now() && this.same(m.pin, sp.pin);
       ws.send(JSON.stringify({ t: 'auth', ok: false, reason: expired ? 'expired' : this.locked() ? 'locked' : 'wrong' }));
+      return;
+    }
+    if (m.t === 'shows') {
+      // Saved setlists for every show (admin PIN only)
+      if (this.role(m.pin) !== 'admin') { ws.send(JSON.stringify({ t: 'auth', ok: false, reason: 'wrong' })); return; }
+      const txt = (x, n) => String(x || '').trim().slice(0, n);
+      const songsOf = (a) => (Array.isArray(a) ? a : []).filter((x) => typeof x === 'string' && x).slice(0, 80).map((x) => x.slice(0, 80));
+      const t = Date.now();
+      let changed = false;
+      if (m.action === 'save') {
+        const id = t.toString(36) + Math.random().toString(36).slice(2, 6);
+        this.shows.unshift({ id, name: txt(m.name, 100) || 'Show', date: txt(m.date, 10), songs: songsOf(m.songs), savedAt: t, updatedAt: t });
+        this.shows = this.shows.slice(0, 300);
+        this.state = { ...this.state, showId: id, updatedAt: t };
+        changed = true;
+      } else if (m.action === 'update') {
+        const x = this.shows.find((y) => y.id === m.id);
+        if (x) { if (m.name != null) x.name = txt(m.name, 100) || x.name; if (m.date != null) x.date = txt(m.date, 10); if (m.songs) x.songs = songsOf(m.songs); x.updatedAt = t; changed = true; }
+      } else if (m.action === 'delete') {
+        this.shows = this.shows.filter((y) => y.id !== m.id);
+        if (this.state.showId === m.id) this.state = { ...this.state, showId: null, updatedAt: t };
+        changed = true;
+      }
+      if (changed) {
+        this.shows.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.savedAt - a.savedAt);
+        await this.ctx.storage.put({ shows: this.shows, state: this.state });
+        this.broadcast({ t: 'state', state: this.state, now: Date.now() });
+      }
+      const data = JSON.stringify({ t: 'shows', shows: this.shows });
+      for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment()?.role === 'admin') { try { w.send(data); } catch (e) {} }
       return;
     }
     if (m.t === 'showpin') {
