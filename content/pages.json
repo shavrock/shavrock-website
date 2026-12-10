@@ -173,90 +173,6 @@
       "hideFromNav": true
     },
     {
-      "slug": "about",
-      "title": "About",
-      "navLabel": "About",
-      "visible": true,
-      "sections": [
-        {
-          "type": "hero",
-          "height": "short",
-          "image": "/uploads/band-photo.jpg",
-          "showLogo": false,
-          "eyebrow": "Shavrock",
-          "heading": "About the Band",
-          "subheading": "Baltimore rock with a message of hope",
-          "buttons": [],
-          "hidden": false
-        },
-        {
-          "type": "text",
-          "heading": "Our story",
-          "body": "Shavrock is a rock band from Baltimore, Maryland, built on big vocal harmonies, soulful guitar solos, hard-hitting rhythms and lyrics with something real to say.\n\nIt started with two brothers — **Nick “Nechemia” Shavrick** and **Akiva Shavrick** — trading guitar lines and harmonies. Drummer **Yoffi Storch** and bassist **Eli Frenkel** joined later, turning the duo into a full four-piece rock band.\n\nThe sound is melodic, uplifting rock: picture Simon & Garfunkel–style harmonies on top of a modern rock band, with bluesy, Slash-inspired solos. It has brought a fresh, revolutionary sound to Jewish music while connecting with rock fans of every background.\n\nThe debut album **Hope Found Me** was produced by Ron “Bumblefoot” Thal, the guitarist known for his years with Guns N’ Roses, who also plays guest solos on the record. Shavrock’s videos — including a viral clip with more than a million views and the video for “Bring Them Home” — keep finding new fans around the world.",
-          "image": "/uploads/shavrock-profile.jpg",
-          "imagePosition": "right",
-          "hidden": false
-        },
-        {
-          "type": "members",
-          "heading": "The Band",
-          "members": [
-            {
-              "name": "Nick “Nechemia” Shavrick",
-              "role": "Guitar, Vocals, Lyrics",
-              "photo": ""
-            },
-            {
-              "name": "Akiva Shavrick",
-              "role": "Guitar, Vocals",
-              "photo": ""
-            },
-            {
-              "name": "Yoffi Storch",
-              "role": "Drums",
-              "photo": ""
-            },
-            {
-              "name": "Eli Frenkel",
-              "role": "Bass",
-              "photo": ""
-            }
-          ],
-          "hidden": false
-        },
-        {
-          "type": "quote",
-          "quote": "Shavrock writes beautiful songs with almost rabbinical lyrics of hope and goodness.",
-          "author": "Ron “Bumblefoot” Thal",
-          "authorNote": "Producer, former Guns N’ Roses guitarist",
-          "hidden": false
-        },
-        {
-          "type": "video",
-          "eyebrow": "As seen with Rick Beato",
-          "heading": "Rick Beato & Bumblefoot on Shavrock",
-          "url": "https://www.youtube.com/shorts/VcfmaNPrsic",
-          "format": "vertical",
-          "showViews": false,
-          "viewsFallback": "",
-          "text": "Music YouTuber Rick Beato and guitar legend Ron “Bumblefoot” Thal — producer of *Hope Found Me* — talk about Shavrock.",
-          "caption": "",
-          "hidden": false
-        },
-        {
-          "type": "booking",
-          "heading": "Bring Shavrock to your community",
-          "text": "Community concerts, fundraisers, school programs, festivals, corporate events and private celebrations — Shavrock brings a full-energy rock show with a message of hope.",
-          "buttonLabel": "Book the band",
-          "buttonUrl": "/contact/",
-          "phone": "443-762-5406",
-          "email": "theshavrockband@gmail.com",
-          "hidden": false
-        }
-      ],
-      "hideFromNav": false
-    },
-    {
       "slug": "tour",
       "title": "Tour Dates",
       "navLabel": "Tour",
@@ -372,8 +288,8 @@
     },
     {
       "slug": "lyrics",
-      "title": "Lyrics",
-      "navLabel": "Lyrics",
+      "title": "Live Show",
+      "navLabel": "Live Show",
       "visible": true,
       "hideFromNav": false,
       "sections": [
@@ -383,8 +299,8 @@
           "image": "/uploads/band-photo.jpg",
           "showLogo": false,
           "eyebrow": "Shavrock",
-          "heading": "Lyrics",
-          "subheading": "Sing every word with us",
+          "heading": "Live Show",
+          "subheading": "Follow the lyrics live and light up the room with us",
           "buttons": [],
           "hidden": false
         },
@@ -397,34 +313,6 @@
           "hidden": false
         }
       ]
-    },
-    {
-      "slug": "photos",
-      "title": "Photos",
-      "navLabel": "Photos",
-      "visible": true,
-      "sections": [
-        {
-          "type": "hero",
-          "height": "short",
-          "image": "/uploads/band-photo.jpg",
-          "showLogo": false,
-          "eyebrow": "Shavrock",
-          "heading": "Photos",
-          "subheading": "",
-          "buttons": [],
-          "hidden": false
-        },
-        {
-          "type": "gallery",
-          "heading": "",
-          "limit": 0,
-          "moreLabel": "",
-          "moreUrl": "",
-          "hidden": false
-        }
-      ],
-      "hideFromNav": false
     },
     {
       "slug": "merch",
@@ -457,6 +345,118 @@
           "body": "Orders are processed and shipped by our merch partner, Deko Entertainment. Questions about an order? [Contact us](/contact/).",
           "image": "",
           "imagePosition": "none",
+          "hidden": false
+        }
+      ],
+      "hideFromNav": false
+    },
+    {
+      "slug": "photos",
+      "title": "Photos",
+      "navLabel": "Photos",
+      "visible": true,
+      "sections": [
+        {
+          "type": "hero",
+          "height": "short",
+          "image": "/uploads/band-photo.jpg",
+          "showLogo": false,
+          "eyebrow": "Shavrock",
+          "heading": "Photos",
+          "subheading": "",
+          "buttons": [],
+          "hidden": false
+        },
+        {
+          "type": "gallery",
+          "heading": "",
+          "limit": 0,
+          "moreLabel": "",
+          "moreUrl": "",
+          "hidden": false
+        }
+      ],
+      "hideFromNav": false
+    },
+    {
+      "slug": "about",
+      "title": "About",
+      "navLabel": "About",
+      "visible": true,
+      "sections": [
+        {
+          "type": "hero",
+          "height": "short",
+          "image": "/uploads/band-photo.jpg",
+          "showLogo": false,
+          "eyebrow": "Shavrock",
+          "heading": "About the Band",
+          "subheading": "Baltimore rock with a message of hope",
+          "buttons": [],
+          "hidden": false
+        },
+        {
+          "type": "text",
+          "heading": "Our story",
+          "body": "Shavrock is a rock band from Baltimore, Maryland, built on big vocal harmonies, soulful guitar solos, hard-hitting rhythms and lyrics with something real to say.\n\nIt started with two brothers — **Nick “Nechemia” Shavrick** and **Akiva Shavrick** — trading guitar lines and harmonies. Drummer **Yoffi Storch** and bassist **Eli Frenkel** joined later, turning the duo into a full four-piece rock band.\n\nThe sound is melodic, uplifting rock: picture Simon & Garfunkel–style harmonies on top of a modern rock band, with bluesy, Slash-inspired solos. It has brought a fresh, revolutionary sound to Jewish music while connecting with rock fans of every background.\n\nThe debut album **Hope Found Me** was produced by Ron “Bumblefoot” Thal, the guitarist known for his years with Guns N’ Roses, who also plays guest solos on the record. Shavrock’s videos — including a viral clip with more than a million views and the video for “Bring Them Home” — keep finding new fans around the world.",
+          "image": "/uploads/shavrock-profile.jpg",
+          "imagePosition": "right",
+          "hidden": false
+        },
+        {
+          "type": "members",
+          "heading": "The Band",
+          "members": [
+            {
+              "name": "Nick “Nechemia” Shavrick",
+              "role": "Guitar, Vocals, Lyrics",
+              "photo": ""
+            },
+            {
+              "name": "Akiva Shavrick",
+              "role": "Guitar, Vocals",
+              "photo": ""
+            },
+            {
+              "name": "Yoffi Storch",
+              "role": "Drums",
+              "photo": ""
+            },
+            {
+              "name": "Eli Frenkel",
+              "role": "Bass",
+              "photo": ""
+            }
+          ],
+          "hidden": false
+        },
+        {
+          "type": "quote",
+          "quote": "Shavrock writes beautiful songs with almost rabbinical lyrics of hope and goodness.",
+          "author": "Ron “Bumblefoot” Thal",
+          "authorNote": "Producer, former Guns N’ Roses guitarist",
+          "hidden": false
+        },
+        {
+          "type": "video",
+          "eyebrow": "As seen with Rick Beato",
+          "heading": "Rick Beato & Bumblefoot on Shavrock",
+          "url": "https://www.youtube.com/shorts/VcfmaNPrsic",
+          "format": "vertical",
+          "showViews": false,
+          "viewsFallback": "",
+          "text": "Music YouTuber Rick Beato and guitar legend Ron “Bumblefoot” Thal — producer of *Hope Found Me* — talk about Shavrock.",
+          "caption": "",
+          "hidden": false
+        },
+        {
+          "type": "booking",
+          "heading": "Bring Shavrock to your community",
+          "text": "Community concerts, fundraisers, school programs, festivals, corporate events and private celebrations — Shavrock brings a full-energy rock show with a message of hope.",
+          "buttonLabel": "Book the band",
+          "buttonUrl": "/contact/",
+          "phone": "443-762-5406",
+          "email": "theshavrockband@gmail.com",
           "hidden": false
         }
       ],
