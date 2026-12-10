@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ctx, renderPage, e, youtubeId } from './lib/render.mjs';
-import { renderLive, renderControl } from './lib/live.mjs';
+import { renderLive, renderControl, renderStats } from './lib/live.mjs';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const OUT = path.join(ROOT, '_site');
@@ -96,6 +96,8 @@ fs.writeFileSync(path.join(OUT, '404.html'), renderPage({ slug: '404', title: 'P
 fs.mkdirSync(path.join(OUT, 'live', 'control'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'live', 'index.html'), renderLive({ version }));
 fs.writeFileSync(path.join(OUT, 'live', 'control', 'index.html'), renderControl({ version }));
+fs.mkdirSync(path.join(OUT, 'admin', 'stats'), { recursive: true });
+fs.writeFileSync(path.join(OUT, 'admin', 'stats', 'index.html'), renderStats({ version }));
 
 // Installable app (PWA) + offline support
 const B = ctx.base;

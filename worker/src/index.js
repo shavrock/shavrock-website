@@ -7,7 +7,9 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const MODES = new Set(['lyrics', 'solo', 'flame', 'blackout']);
-const DEFAULT = { song: null, line: -1, mode: 'lyrics', bpm: 120, beatAt: 0, updatedAt: 0 };
+const FLASH = new Set(['classic', 'strobe', 'sparkle', 'pulse', 'wash']);
+const SLOW = new Set(['flame', 'candle', 'bigflame', 'white']);
+const DEFAULT = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], updatedAt: 0 };
 const SHOW_PIN_HOURS = 24;
 const LOCK_AFTER = 25, LOCK_WINDOW = 10 * 60 * 1000; // too many wrong PINs -> show PINs paused for 10 min
 const cors = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
@@ -16,14 +18,25 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/' ) return new Response('Shavrock Live is running 🤘', { headers: cors });
+    if (url.pathname === '/hit' || url.pathname === '/stats') {
+      if (req.method === 'OPTIONS') return new Response(null, { headers: { ...cors, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
+      if (req.method !== 'POST') return new Response('POST only', { status: 405, headers: cors });
+      return env.ROOM.get(env.ROOM.idFromName('stats')).fetch(req);
+    }
     if (url.pathname !== '/ws' && url.pathname !== '/state') return new Response('Not found', { status: 404, headers: cors });
     const room = env.ROOM.get(env.ROOM.idFromName('main'));
     return room.fetch(req);
   },
 };
 
-function clean(s) {
+function clean(s, admin) {
   const out = {};
+  if (FLASH.has(s.flash)) out.flash = s.flash;
+  if (SLOW.has(s.slow)) out.slow = s.slow;
+  // Only the admin PIN may change tonight's setlist ([] = use the website's setlist)
+  // Extra / encore songs added during the show: show PIN or admin PIN
+  if (Array.isArray(s.encores)) out.encores = [...new Set(s.encores.filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, 80)))].slice(0, 20);
+  if (admin && Array.isArray(s.setlist)) out.setlist = s.setlist.filter((x) => typeof x === 'string' && x).slice(0, 60).map((x) => x.slice(0, 80));
   if (typeof s.song === 'string' || s.song === null) out.song = s.song ? String(s.song).slice(0, 80) : null;
   if (Number.isFinite(s.line)) out.line = Math.max(-1, Math.min(2000, Math.floor(s.line)));
   if (MODES.has(s.mode)) out.mode = s.mode;
@@ -46,6 +59,8 @@ export class LiveRoom extends DurableObject {
 
   async fetch(req) {
     const url = new URL(req.url);
+    if (url.pathname === '/hit') return this.hit(req);
+    if (url.pathname === '/stats') return this.stats(req);
     if (url.pathname === '/state') return Response.json({ state: this.state, now: Date.now(), listeners: this.ctx.getWebSockets().length }, { headers: cors });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426, headers: cors });
     const pair = new WebSocketPair();
@@ -54,6 +69,51 @@ export class LiveRoom extends DurableObject {
     server.serializeAttachment({ control: false });
     server.send(JSON.stringify({ t: 'state', state: this.state, now: Date.now() }));
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  /* ---------- visitor counter (no cookies, no IP addresses stored) ---------- */
+  dayKey(t = Date.now()) {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+  }
+
+  async hit(req) {
+    const ok = new Response(null, { status: 204, headers: cors });
+    const origin = req.headers.get('Origin') || '';
+    const site = String(this.env.SITE_ORIGINS || 'https://shavrock.com,https://www.shavrock.com,https://shavrock.github.io').split(',');
+    if (origin && !site.includes(origin)) return ok;
+    let m; try { m = JSON.parse(await req.text()); } catch (e) { return ok; }
+    const ua = req.headers.get('User-Agent') || '';
+    if (/bot|crawl|spider|slurp|preview|headless|lighthouse/i.test(ua)) return ok;
+    const page = String(m.p || '/').replace(/[?#].*$/, '').slice(0, 120) || '/';
+    let ref = '';
+    try { const r = new URL(String(m.r || '')); if (!site.includes(r.origin)) ref = r.hostname.replace(/^www\./, '').slice(0, 80); } catch (e) {}
+    const isNew = !!m.n;
+    const key = 'd:' + this.dayKey();
+    const d = (await this.ctx.storage.get(key)) || { v: 0, u: 0, p: {}, r: {} };
+    d.v++; if (isNew) d.u++;
+    if (d.p[page] || Object.keys(d.p).length < 300) d.p[page] = (d.p[page] || 0) + 1;
+    if (ref && isNew && (d.r[ref] || Object.keys(d.r).length < 150)) d.r[ref] = (d.r[ref] || 0) + 1;
+    const tot = (await this.ctx.storage.get('total')) || { v: 0, u: 0, since: this.dayKey() };
+    tot.v++; if (isNew) tot.u++;
+    await this.ctx.storage.put({ [key]: d, total: tot });
+    return ok;
+  }
+
+  async stats(req) {
+    let m = {}; try { m = JSON.parse(await req.text()); } catch (e) {}
+    if (this.locked() || !this.same(m.pin, this.env.ADMIN_PIN || this.env.CONTROL_PIN)) {
+      this.fails.push(Date.now());
+      await new Promise((r) => setTimeout(r, 1500));
+      return Response.json({ ok: false }, { status: 403, headers: cors });
+    }
+    const days = [];
+    const t = Date.now();
+    for (let i = 89; i >= 0; i--) days.push(this.dayKey(t - i * 86400000));
+    const uniq = [...new Set(days)];
+    const got = await this.ctx.storage.get(uniq.map((d) => 'd:' + d));
+    const rows = uniq.map((d) => { const x = got.get('d:' + d) || { v: 0, u: 0, p: {}, r: {} }; return { day: d, views: x.v, visitors: x.u, pages: x.p, refs: x.r }; });
+    const total = (await this.ctx.storage.get('total')) || { v: 0, u: 0, since: null };
+    return Response.json({ ok: true, today: this.dayKey(), rows, total }, { headers: cors });
   }
 
   broadcast(msg) {
@@ -142,6 +202,10 @@ export class LiveRoom extends DurableObject {
       if (m.action === 'new') {
         const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
         this.showPin = { pin: String(n).padStart(6, '0'), expires: Date.now() + SHOW_PIN_HOURS * 3600 * 1000 };
+        // a new show starts with no extra songs
+        this.state = { ...this.state, encores: [], updatedAt: Date.now() };
+        await this.ctx.storage.put('state', this.state);
+        this.broadcast({ t: 'state', state: this.state, now: Date.now() });
       } else if (m.action === 'clear') {
         this.showPin = null;
       }
@@ -161,7 +225,7 @@ export class LiveRoom extends DurableObject {
         ws.send(JSON.stringify({ t: 'auth', ok: false, reason: sp && sp.expires <= Date.now() && this.same(m.pin, sp.pin) ? 'expired' : 'wrong' }));
         return;
       }
-      this.state = { ...this.state, ...clean(m.state || {}), updatedAt: Date.now() };
+      this.state = { ...this.state, ...clean(m.state || {}, role === 'admin'), updatedAt: Date.now() };
       await this.ctx.storage.put('state', this.state);
       this.broadcast({ t: 'state', state: this.state, now: Date.now() });
       this.sendCount();

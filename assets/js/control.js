@@ -3,7 +3,9 @@
   const D = JSON.parse(document.getElementById('live-data').textContent);
   const $ = (id) => document.getElementById(id);
   const songs = Object.fromEntries(D.songs.map((s) => [s.slug, s]));
-  const order = (D.setlist.length ? D.setlist : D.songs.map((s) => s.slug)).filter((s) => songs[s]);
+  const siteOrder = (D.setlist.length ? D.setlist : D.songs.map((s) => s.slug)).filter((s) => songs[s]);
+  let order = siteOrder;
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const flat = (slug) => (songs[slug]?.stanzas || []).flat();
   const KEY = 'shav-live-pin';
 
@@ -15,7 +17,7 @@
     $('spClear').disabled = !sp;
   }
   let ws = null, authed = false, offset = 0, best = Infinity;
-  let st = { song: null, line: -1, mode: 'lyrics', bpm: 120, beatAt: 0 };
+  let st = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [] };
   let pin = (() => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } })();
 
   const status = (s, t) => { const el = $('cStatus'); el.dataset.state = s; el.querySelector('span').textContent = t; };
@@ -39,7 +41,7 @@
     ws.onmessage = (ev) => {
       let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       if (m.t === 'pong' && pings[m.id]) { const t1 = Date.now(), rtt = t1 - pings[m.id]; delete pings[m.id]; if (rtt < best) { best = rtt; offset = m.now + rtt / 2 - t1; } }
-      if (m.t === 'state' && m.state) { st = { ...st, ...m.state }; render(); }
+      if (m.t === 'state' && m.state) { st = { ...st, ...m.state }; syncOrder(); render(); }
       if (m.t === 'auth') {
         authed = !!m.ok;
         if (authed) {
@@ -47,6 +49,7 @@
           try { localStorage.setItem(KEY, pin); } catch (e) {}
           $('pinBox').hidden = true; $('panel').hidden = false;
           $('adminBox').hidden = role !== 'admin';
+          $('slEdit').hidden = role !== 'admin';
           if (role === 'admin') showSP(m.showPin);
           $('roleNote').textContent = role === 'admin' ? 'Signed in with the admin PIN.' : (m.expires ? `Show PIN works until ${fmt(m.expires)}.` : '');
           render();
@@ -72,14 +75,69 @@
   $('lock').addEventListener('click', () => { pin = ''; try { localStorage.removeItem(KEY); } catch (e) {} authed = false; role = null; showPin(); });
 
   /* ---- setlist ---- */
-  $('cSetlist').innerHTML = order.map((s, i) => `<button type="button" data-slug="${s}"><span>${i + 1}</span>${songs[s].title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}${songs[s].bpm ? `<small>${songs[s].bpm} bpm</small>` : ''}</button>`).join('');
-  $('cSetlist').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-    const s = songs[b.dataset.slug];
-    st.song = s.slug; st.line = -1; st.mode = 'lyrics';
-    if (s.bpm) { st.bpm = s.bpm; st.beatAt = now(); }
-    push();
-  }));
+  function syncOrder() {
+    const base = (st.setlist && st.setlist.length ? st.setlist : siteOrder).filter((x) => songs[x]);
+    const enc = (st.encores || []).filter((x) => songs[x] && !base.includes(x));
+    const next = base.concat(enc);
+    extras = enc;
+    drawEncOptions(next);
+    $('slNote').hidden = !(st.setlist && st.setlist.length);
+    if (JSON.stringify(next) === JSON.stringify(order) && $('cSetlist').childElementCount) return;
+    order = next; drawSetlist();
+  }
+  let extras = [];
+  function drawEncOptions(list) {
+    const rest = D.songs.filter((s) => !list.includes(s.slug));
+    $('encAdd').innerHTML = '<option value="">+ Add an extra / encore song…</option>' + rest.map((s) => `<option value="${esc(s.slug)}">${esc(s.title)}${s.stanzas.length ? '' : ' (no lyrics yet)'}</option>`).join('');
+    $('encBox').hidden = !rest.length;
+  }
+  $('encAdd').addEventListener('change', () => {
+    const slug = $('encAdd').value; if (!slug) return;
+    st.encores = (st.encores || []).concat(slug);
+    push(); syncOrder();
+  });
+  function drawSetlist() {
+    $('cSetlist').innerHTML = order.map((s, i) => `<button type="button" data-slug="${esc(s)}"${extras.includes(s) ? ' class="extra"' : ''}><span>${i + 1}</span>${esc(songs[s].title)}${extras.includes(s) ? '<em>extra</em><i class="rm" data-rm="' + esc(s) + '" title="Remove this extra song" role="button" aria-label="Remove">✕</i>' : songs[s].bpm ? `<small>${songs[s].bpm} bpm</small>` : ''}</button>`).join('');
+    $('cSetlist').querySelectorAll('.rm').forEach((x) => x.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!confirm('Remove “' + songs[x.dataset.rm].title + '” from tonight’s setlist?')) return;
+      st.encores = (st.encores || []).filter((y) => y !== x.dataset.rm);
+      push(); syncOrder();
+    }));
+    $('cSetlist').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+      const s = songs[b.dataset.slug];
+      st.song = s.slug; st.line = -1; st.mode = 'lyrics';
+      if (s.bpm) { st.bpm = s.bpm; st.beatAt = now(); }
+      push();
+    }));
+    render();
+  }
   $('slTitle').textContent = D.setlistTitle || 'Setlist';
+
+  /* ---- setlist editor (admin PIN only) ---- */
+  let draft = [];
+  function drawEditor() {
+    $('slRows').innerHTML = draft.map((s, i) => `<li><span class="t">${esc(songs[s].title)}</span>
+      <button type="button" data-a="up" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>▲</button>
+      <button type="button" data-a="down" data-i="${i}" aria-label="Move down" ${i < draft.length - 1 ? '' : 'disabled'}>▼</button>
+      <button type="button" data-a="del" data-i="${i}" aria-label="Remove">✕</button></li>`).join('') || '<li class="empty">No songs yet. Add some below.</li>';
+    const rest = D.songs.filter((s) => !draft.includes(s.slug));
+    $('slAdd').innerHTML = '<option value="">+ Add a song…</option>' + rest.map((s) => `<option value="${esc(s.slug)}">${esc(s.title)}${s.stanzas.length ? '' : ' (no lyrics yet)'}</option>`).join('');
+  }
+  $('slRows').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const i = +b.dataset.i;
+    if (b.dataset.a === 'up' && i > 0) [draft[i - 1], draft[i]] = [draft[i], draft[i - 1]];
+    if (b.dataset.a === 'down' && i < draft.length - 1) [draft[i + 1], draft[i]] = [draft[i], draft[i + 1]];
+    if (b.dataset.a === 'del') draft.splice(i, 1);
+    drawEditor();
+  });
+  $('slAdd').addEventListener('change', () => { if ($('slAdd').value) { draft.push($('slAdd').value); drawEditor(); } });
+  const editing = (on) => { $('slEditor').hidden = !on; $('cSetlist').hidden = on; $('encBox').hidden = on; $('slEdit').hidden = on || role !== 'admin'; };
+  $('slEdit').addEventListener('click', () => { draft = order.slice(); drawEditor(); editing(true); });
+  $('slCancel').addEventListener('click', () => editing(false));
+  $('slSave').addEventListener('click', () => { st.setlist = draft.slice(); st.encores = []; editing(false); push(); syncOrder(); });
+  $('slReset').addEventListener('click', () => { if (!confirm('Go back to the setlist from the website? This also clears any extra songs.')) return; st.setlist = []; st.encores = []; editing(false); push(); syncOrder(); });
 
   /* ---- lines ---- */
   const step = (d) => { if (!st.song) return; const n = flat(st.song).length; st.line = Math.max(-1, Math.min(n - 1, st.line + d)); push(); };
@@ -93,6 +151,8 @@
 
   /* ---- modes + tempo ---- */
   document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => { st.mode = b.dataset.mode; if (st.mode === 'solo' && !st.beatAt) st.beatAt = now(); push(); }));
+  document.querySelectorAll('[data-flash]').forEach((b) => b.addEventListener('click', () => { st.flash = b.dataset.flash; st.mode = 'solo'; if (!st.beatAt) st.beatAt = now(); push(); }));
+  document.querySelectorAll('[data-slow]').forEach((b) => b.addEventListener('click', () => { st.slow = b.dataset.slow; st.mode = 'flame'; push(); }));
   let taps = [];
   $('tap').addEventListener('pointerdown', () => {
     const t = now();
@@ -118,10 +178,15 @@
     $('bpm').textContent = st.bpm;
     document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === st.mode));
     document.querySelectorAll('#cSetlist button').forEach((b) => b.classList.toggle('on', b.dataset.slug === st.song));
+    document.querySelectorAll('[data-flash]').forEach((b) => b.classList.toggle('on', b.dataset.flash === st.flash));
+    document.querySelectorAll('[data-slow]').forEach((b) => b.classList.toggle('on', b.dataset.slow === st.slow));
+    $('looksFlash').classList.toggle('active', st.mode === 'solo');
+    $('looksSlow').classList.toggle('active', st.mode === 'flame');
   }
 
   // keep the screen awake at the side of the stage
   (async () => { try { await navigator.wakeLock?.request('screen'); } catch (e) {} })();
   document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible') { try { await navigator.wakeLock?.request('screen'); } catch (e) {} } });
+  syncOrder();
   connect();
 })();

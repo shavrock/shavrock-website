@@ -1,5 +1,6 @@
 (() => {
   const body = document.body;
+  shavCount(document.currentScript?.dataset.stats || document.querySelector('script[data-stats]')?.dataset.stats);
 
   // ---- Hamburger menu
   const toggle = document.querySelector('.nav-toggle');
@@ -137,3 +138,12 @@
   const go = () => setTimeout(open, 700);
   if (im.complete) go(); else { im.addEventListener('load', go, { once: true }); im.addEventListener('error', () => {}, { once: true }); }
 })();
+
+/* Private visitor counter: no cookies, nothing personal sent */
+function shavCount(server) {
+  if (!server || navigator.webdriver || /^(localhost|127\.)/.test(location.hostname)) return;
+  let n = 0;
+  try { const d = new Date().toDateString(); if (localStorage.getItem('shav-seen') !== d) { localStorage.setItem('shav-seen', d); n = 1; } } catch (e) { n = 0; }
+  const body = JSON.stringify({ p: location.pathname, r: document.referrer, n });
+  try { if (!navigator.sendBeacon || !navigator.sendBeacon(server + '/hit', body)) fetch(server + '/hit', { method: 'POST', body, keepalive: true, mode: 'no-cors' }); } catch (e) {}
+}

@@ -3,10 +3,11 @@
   const D = JSON.parse(document.getElementById('live-data').textContent);
   const $ = (id) => document.getElementById(id);
   const songs = Object.fromEntries(D.songs.map((s) => [s.slug, s]));
-  const order = (D.setlist.length ? D.setlist : D.songs.filter((s) => s.stanzas.length).map((s) => s.slug)).filter((s) => songs[s]);
+  const siteOrder = (D.setlist.length ? D.setlist : D.songs.filter((s) => s.stanzas.length).map((s) => s.slug)).filter((s) => songs[s]);
+  let order = siteOrder;
   const COLORS = ['#2f6bff', '#8b2cf5', '#ff2d4b', '#ff8a1f', '#ffffff', '#19c2c9'];
 
-  let live = { song: null, line: -1, mode: 'lyrics', bpm: 120, beatAt: 0 };
+  let live = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [] };
   let viewing = order[0] || null;     // song shown on screen
   let following = true;               // follow the band's position
   let joined = false;                 // tapped "join the light show"
@@ -95,7 +96,8 @@
     $('joinPrompt').hidden = !(want && !joined);
     show.dataset.mode = live.mode;
     document.body.classList.toggle('showing', visible);
-    msg.textContent = live.mode === 'flame' ? 'Raise your flame 🔥' : live.mode === 'solo' ? '' : '';
+    msg.textContent = live.mode === 'flame' ? ({ flame: 'Raise your flame 🔥', bigflame: 'Raise your flame 🔥', candle: 'Raise your candle 🕯️', white: '' }[live.slow] ?? '') : '';
+    show.dataset.look = live.mode === 'solo' ? live.flash : live.mode === 'flame' ? live.slow : '';
     if (visible && !raf) raf = requestAnimationFrame(tick);
     if (!visible && raf) { cancelAnimationFrame(raf); raf = 0; }
   }
@@ -104,26 +106,109 @@
     raf = requestAnimationFrame(tick);
     if (live.mode === 'solo') {
       canvas.style.display = 'none';
-      const period = 60000 / (live.bpm || 120);
-      const t = (now() - (live.beatAt || 0)) / period;
-      const beat = Math.floor(t), phase = t - beat;
-      const c = COLORS[((beat % 4) + 4) % 4];
-      const bright = ((beat % 8) + 8) % 8 === 7 ? '#ffffff' : c;
-      flash.style.background = bright;
-      flash.style.opacity = Math.max(0.15, Math.exp(-phase * 3.5)).toFixed(3);
+      drawFlash();
+    } else if (live.mode === 'flame' && live.slow === 'white') {
+      canvas.style.display = 'none';
+      flash.style.background = '#fff';
+      flash.style.opacity = 1;
     } else if (live.mode === 'flame') {
       flash.style.opacity = 0;
       canvas.style.display = 'block';
-      drawFlame(ts);
+      if (live.slow === 'candle') drawCandle(ts);
+      else drawFlame(ts, live.slow === 'bigflame' ? { scale: 1.8, base: 0.66 } : { scale: 1, base: 0.74 });
     } else {
       canvas.style.display = 'none';
       flash.style.opacity = 0;
     }
   }
 
+  // Beat-synced flash looks. Flashes are capped at 3 per second for safety.
+  const seat = Math.random();                       // this phone's random "seat" for crowd effects
+  function drawFlash() {
+    const bpm = live.bpm || 120;
+    const t0 = now() - (live.beatAt || 0);
+    const beatLen = 60000 / bpm;
+    const look = live.flash || 'classic';
+    let color = '#fff', op = 0;
+    if (look === 'strobe') {
+      const step = Math.max(beatLen / 2, 334);      // half-beats, never faster than 3/s
+      const t = t0 / step, n = Math.floor(t), ph = t - n;
+      const pal = ['#ffffff', '#2f6bff', '#ffffff', '#ff2d4b', '#ffffff', '#8b2cf5', '#ffffff', '#ff8a1f'];
+      color = pal[((n % 8) + 8) % 8];
+      op = ph < 0.22 ? 1 : 0.04;
+    } else if (look === 'sparkle') {
+      const step = Math.max(beatLen / 2, 334);
+      const t = t0 / step, n = Math.floor(t), ph = t - n;
+      const r = Math.abs(Math.sin((n + 1) * 12.9898 + seat * 78.233) * 43758.5453) % 1; // same pattern on each phone, different per seat
+      color = r < 0.5 ? '#ffffff' : COLORS[Math.floor(r * 6) % 6];
+      op = r < 0.3 ? Math.max(0, Math.exp(-ph * 4)) : 0.03;
+    } else if (look === 'pulse') {
+      const t = t0 / Math.max(beatLen, 334), n = Math.floor(t), ph = t - n;
+      color = COLORS[((Math.floor(n / 4) % 4) + 4) % 4];
+      op = 0.18 + 0.42 * (0.5 + 0.5 * Math.cos(ph * Math.PI * 2));
+    } else if (look === 'wash') {
+      const bars = t0 / (beatLen * 4);              // one colour per bar, slow crossfade
+      const i = Math.floor(bars), f = bars - i, k = (x) => ((x % 4) + 4) % 4;
+      const a = hex(COLORS[k(i)]), b = hex(COLORS[k(i + 1)]), m = f < 0.75 ? 0 : (f - 0.75) / 0.25;
+      color = `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * m)).join(',')})`;
+      op = 0.45;
+    } else {                                        // classic
+      const t = t0 / Math.max(beatLen, 334), n = Math.floor(t), ph = t - n;
+      const c = COLORS[((n % 4) + 4) % 4];
+      color = ((n % 8) + 8) % 8 === 7 ? '#ffffff' : c;
+      op = Math.max(0.15, Math.exp(-ph * 3.5));
+    }
+    flash.style.background = color;
+    flash.style.opacity = op.toFixed(3);
+  }
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
+  // Candle: wax stick with a small flickering flame
+  function drawCandle(ts) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    const g = canvas.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    const u = Math.min(w, h * 0.6) / 100;
+    const cx = w / 2, top = h * 0.56, cw = 22 * u, ch = h - top;
+    const flick = Math.sin(ts / 97) * 0.5 + Math.sin(ts / 53) * 0.3 + Math.sin(ts / 211) * 0.6;
+    const sway = Math.sin(ts / 700) * 1.6 * u + flick * 0.6 * u;
+    // glow
+    const glow = g.createRadialGradient(cx, top - 14 * u, 0, cx, top - 14 * u, 70 * u * (1 + flick * 0.03));
+    glow.addColorStop(0, 'rgba(255,170,60,0.35)'); glow.addColorStop(1, 'rgba(255,90,0,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, w, h);
+    // wax
+    const wax = g.createLinearGradient(cx - cw / 2, 0, cx + cw / 2, 0);
+    wax.addColorStop(0, '#b9a58a'); wax.addColorStop(0.35, '#f6ead6'); wax.addColorStop(0.7, '#e8d7bc'); wax.addColorStop(1, '#9c8a72');
+    g.fillStyle = wax;
+    g.beginPath(); g.moveTo(cx - cw / 2, h); g.lineTo(cx - cw / 2, top + 3 * u); g.quadraticCurveTo(cx, top - 2 * u, cx + cw / 2, top + 3 * u); g.lineTo(cx + cw / 2, h); g.fill();
+    const lit = g.createRadialGradient(cx, top, 0, cx, top, 26 * u);
+    lit.addColorStop(0, 'rgba(255,190,90,0.4)'); lit.addColorStop(1, 'rgba(255,190,90,0)');
+    g.save(); g.beginPath(); g.moveTo(cx - cw / 2, h); g.lineTo(cx - cw / 2, top + 3 * u); g.quadraticCurveTo(cx, top - 2 * u, cx + cw / 2, top + 3 * u); g.lineTo(cx + cw / 2, h); g.clip();
+    g.fillStyle = lit; g.fillRect(cx - cw / 2, top - 4 * u, cw, 40 * u); g.restore();
+    // wick
+    g.strokeStyle = '#2a1a10'; g.lineWidth = 1.4 * u;
+    g.beginPath(); g.moveTo(cx, top + 1 * u); g.lineTo(cx + sway * 0.15, top - 4 * u); g.stroke();
+    // flame (teardrop)
+    const fh = 30 * u * (1 + flick * 0.06), fw = 8.5 * u;
+    const by = top - 3 * u, tx = cx + sway, ty = by - fh;
+    const tear = () => { g.beginPath(); g.moveTo(cx, by + fw * 0.2); g.bezierCurveTo(cx - fw, by, cx - fw * 0.9, by - fh * 0.45, tx, ty); g.bezierCurveTo(cx + fw * 0.9, by - fh * 0.45, cx + fw, by, cx, by + fw * 0.2); };
+    g.globalCompositeOperation = 'lighter';
+    let gr = g.createRadialGradient(cx, by - fh * 0.25, 0, cx, by - fh * 0.3, fh * 0.8);
+    gr.addColorStop(0, 'rgba(255,250,230,1)'); gr.addColorStop(0.35, 'rgba(255,200,90,0.95)'); gr.addColorStop(0.8, 'rgba(255,110,20,0.75)'); gr.addColorStop(1, 'rgba(255,60,0,0)');
+    g.fillStyle = gr; tear(); g.fill();
+    gr = g.createRadialGradient(cx, by - 2 * u, 0, cx, by - 2 * u, fw * 0.8);
+    gr.addColorStop(0, 'rgba(90,140,255,0.55)'); gr.addColorStop(1, 'rgba(90,140,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, by - 1 * u, fw * 0.8, 0, Math.PI * 2); g.fill();
+    g.globalCompositeOperation = 'source-over';
+  }
+
   // Procedural flame
   const parts = [];
-  function drawFlame(ts) {
+  function drawFlame(ts, opt = { scale: 1, base: 0.74 }) {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
@@ -132,9 +217,9 @@
     g.globalCompositeOperation = 'source-over';
     g.fillStyle = 'rgba(0,0,0,0.35)';
     g.fillRect(0, 0, w, h);
-    const size = Math.min(w, h * 0.6) * 0.32;
+    const size = Math.min(w, h * 0.6) * 0.32 * opt.scale;
     const sway = Math.sin(ts / 800) * size * 0.18 + Math.sin(ts / 290) * size * 0.06;
-    const baseX = w / 2, baseY = h * 0.74;
+    const baseX = w / 2, baseY = h * opt.base;
     for (let i = 0; i < 9; i++) {
       parts.push({ x: baseX + (Math.random() - 0.5) * size * 0.45, y: baseY + Math.random() * size * 0.1,
         vx: (Math.random() - 0.5) * 0.3, vy: -(2.2 + Math.random() * 2.6) * size / 100, life: 1, r: size * (0.2 + Math.random() * 0.16) });
@@ -148,15 +233,16 @@
       if (p.life <= 0 || p.r < 1) { parts.splice(i, 1); continue; }
       const hue = 8 + 42 * p.life, light = 45 + 35 * p.life;
       const grd = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-      grd.addColorStop(0, `hsla(${hue},100%,${light}%,${0.38 * p.life})`);
-      grd.addColorStop(0.6, `hsla(${hue - 8},100%,${light - 15}%,${0.14 * p.life})`);
+      const k = Math.pow(opt.scale, -1.3);          // keep a big flame from burning out to white
+      grd.addColorStop(0, `hsla(${hue},100%,${light}%,${0.38 * p.life * k})`);
+      grd.addColorStop(0.6, `hsla(${hue - 8},100%,${light - 15}%,${0.14 * p.life * k})`);
       grd.addColorStop(1, 'hsla(0,100%,30%,0)');
       g.fillStyle = grd;
       g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
     }
     // bright core + warm glow on the "candle"
     const core = g.createRadialGradient(baseX + sway * 0.3, baseY - size * 0.25, 0, baseX + sway * 0.3, baseY - size * 0.25, size * 0.35);
-    core.addColorStop(0, 'rgba(255,250,220,0.55)'); core.addColorStop(1, 'rgba(255,200,80,0)');
+    core.addColorStop(0, `rgba(255,250,220,${0.55 / opt.scale})`); core.addColorStop(1, 'rgba(255,200,80,0)');
     g.fillStyle = core; g.fillRect(0, 0, w, h);
     const glow = g.createRadialGradient(baseX, baseY, 0, baseX, baseY, size * 2.2);
     glow.addColorStop(0, 'rgba(255,120,30,0.22)'); glow.addColorStop(1, 'rgba(255,40,0,0)');
@@ -192,7 +278,11 @@
   /* ---------- live connection ---------- */
   function apply(state) {
     const prevSong = live.song, prevMode = live.mode;
+    const prevList = JSON.stringify(order);
     live = { ...live, ...state };
+    const base = (live.setlist && live.setlist.length ? live.setlist : siteOrder).filter((x) => songs[x]);
+    const nextOrder = base.concat((live.encores || []).filter((x) => songs[x] && !base.includes(x)));
+    if (JSON.stringify(nextOrder) !== prevList) { order = nextOrder; renderSetlist(); if (!songs[viewing] || (!order.includes(viewing) && viewing !== live.song)) { viewing = order[0] || null; renderSong(); } else document.querySelectorAll('#setlist button').forEach((b) => b.classList.toggle('on', b.dataset.slug === viewing)); }
     if (live.mode !== prevMode) dismissedMode = null;
     if (live.song && songs[live.song]) {
       if (live.song !== prevSong) { if (following || !prevSong) { viewing = live.song; setFollowing(true); } renderSong(); }
@@ -236,4 +326,14 @@
   renderSetlist();
   renderSong();
   if (D.server) connect(); else setStatus('off', 'Lyrics');
+  shavCount(D.server);
 })();
+
+/* Private visitor counter: no cookies, nothing personal sent */
+function shavCount(server) {
+  if (!server || navigator.webdriver || /^(localhost|127\.)/.test(location.hostname)) return;
+  let n = 0;
+  try { const d = new Date().toDateString(); if (localStorage.getItem('shav-seen') !== d) { localStorage.setItem('shav-seen', d); n = 1; } } catch (e) { n = 0; }
+  const body = JSON.stringify({ p: location.pathname, r: document.referrer, n });
+  try { if (!navigator.sendBeacon || !navigator.sendBeacon(server + '/hit', body)) fetch(server + '/hit', { method: 'POST', body, keepalive: true, mode: 'no-cors' }); } catch (e) {}
+}
