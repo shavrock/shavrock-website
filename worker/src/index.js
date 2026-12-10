@@ -9,7 +9,8 @@ import { DurableObject } from 'cloudflare:workers';
 const MODES = new Set(['lyrics', 'solo', 'flame', 'blackout']);
 const FLASH = new Set(['classic', 'strobe', 'sparkle', 'pulse', 'wash']);
 const SLOW = new Set(['flame', 'candle', 'bigflame', 'white']);
-const DEFAULT = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], hidden: [], revealed: [], showId: null, updatedAt: 0 };
+const DEFAULT = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], hidden: [], revealed: [], showId: null, live: false, liveAt: 0, updatedAt: 0 };
+const LIVE_MAX_HOURS = 12; // a show left on by mistake switches itself off
 const SHOW_PIN_HOURS = 24;
 const LOCK_AFTER = 25, LOCK_WINDOW = 10 * 60 * 1000; // too many wrong PINs -> show PINs paused for 10 min
 const cors = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
@@ -40,6 +41,7 @@ function clean(s, admin) {
   // Surprise songs: the admin marks them hidden; any controller reveals one by tapping it
   if (admin && Array.isArray(s.hidden)) out.hidden = slugs(s.hidden, 80);
   if (Array.isArray(s.revealed)) out.revealed = slugs(s.revealed, 80);
+  if (typeof s.live === 'boolean') out.live = s.live;   // Go live / End show (show PIN or admin PIN)
   if (admin && (s.showId === null || typeof s.showId === 'string')) out.showId = s.showId ? s.showId.slice(0, 40) : null;
   if (admin && Array.isArray(s.setlist)) out.setlist = s.setlist.filter((x) => typeof x === 'string' && x).slice(0, 60).map((x) => x.slice(0, 80));
   if (typeof s.song === 'string' || s.song === null) out.song = s.song ? String(s.song).slice(0, 80) : null;
@@ -68,13 +70,13 @@ export class LiveRoom extends DurableObject {
     const url = new URL(req.url);
     if (url.pathname === '/hit') return this.hit(req);
     if (url.pathname === '/stats') return this.stats(req);
-    if (url.pathname === '/state') return Response.json({ state: this.state, now: Date.now(), listeners: this.ctx.getWebSockets().length }, { headers: cors });
+    if (url.pathname === '/state') return Response.json({ state: this.publicState(), now: Date.now(), listeners: this.ctx.getWebSockets().length }, { headers: cors });
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('Expected a WebSocket', { status: 426, headers: cors });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ control: false });
-    server.send(JSON.stringify({ t: 'state', state: this.state, now: Date.now() }));
+    server.send(JSON.stringify({ t: 'state', state: this.publicState(), now: Date.now() }));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -121,6 +123,26 @@ export class LiveRoom extends DurableObject {
     const rows = uniq.map((d) => { const x = got.get('d:' + d) || { v: 0, u: 0, p: {}, r: {} }; return { day: d, views: x.v, visitors: x.u, pages: x.p, refs: x.r }; });
     const total = (await this.ctx.storage.get('total')) || { v: 0, u: 0, since: null };
     return Response.json({ ok: true, today: this.dayKey(), rows, total }, { headers: cors });
+  }
+
+  // Fans only get the show once it is live; controllers always get everything
+  publicState() {
+    return this.state.live ? this.state : { live: false, updatedAt: this.state.updatedAt };
+  }
+
+  sendState() {
+    const now = Date.now();
+    const full = JSON.stringify({ t: 'state', state: this.state, now });
+    const pub = JSON.stringify({ t: 'state', state: this.publicState(), now });
+    for (const ws of this.ctx.getWebSockets()) { try { ws.send(ws.deserializeAttachment()?.control ? full : pub); } catch (e) {} }
+  }
+
+  async alarm() {
+    if (this.state.live && Date.now() - (this.state.liveAt || 0) >= LIVE_MAX_HOURS * 3600 * 1000 - 60000) {
+      this.state = { ...this.state, live: false, mode: 'lyrics', updatedAt: Date.now() };
+      await this.ctx.storage.put('state', this.state);
+      this.sendState();
+    }
   }
 
   broadcast(msg) {
@@ -196,7 +218,7 @@ export class LiveRoom extends DurableObject {
     if (m.t === 'auth') {
       const role = this.role(m.pin);
       ws.serializeAttachment({ control: !!role, role });
-      if (role) { ws.send(this.authReply(role)); this.sendCount(); return; }
+      if (role) { ws.send(this.authReply(role)); ws.send(JSON.stringify({ t: 'state', state: this.state, now: Date.now() })); this.sendCount(); return; }
       this.fails.push(Date.now());
       await new Promise((r) => setTimeout(r, 1500)); // slow down guessing
       const sp = this.showPin;
@@ -228,7 +250,7 @@ export class LiveRoom extends DurableObject {
       if (changed) {
         this.shows.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.savedAt - a.savedAt);
         await this.ctx.storage.put({ shows: this.shows, state: this.state });
-        this.broadcast({ t: 'state', state: this.state, now: Date.now() });
+        this.sendState();
       }
       const data = JSON.stringify({ t: 'shows', shows: this.shows });
       for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment()?.role === 'admin') { try { w.send(data); } catch (e) {} }
@@ -242,7 +264,7 @@ export class LiveRoom extends DurableObject {
         // a new show starts with no extra songs and every surprise song hidden again
         this.state = { ...this.state, encores: [], revealed: [], updatedAt: Date.now() };
         await this.ctx.storage.put('state', this.state);
-        this.broadcast({ t: 'state', state: this.state, now: Date.now() });
+        this.sendState();
       } else if (m.action === 'clear') {
         this.showPin = null;
       }
@@ -262,9 +284,12 @@ export class LiveRoom extends DurableObject {
         ws.send(JSON.stringify({ t: 'auth', ok: false, reason: sp && sp.expires <= Date.now() && this.same(m.pin, sp.pin) ? 'expired' : 'wrong' }));
         return;
       }
+      const wasLive = this.state.live;
       this.state = { ...this.state, ...clean(m.state || {}, role === 'admin'), updatedAt: Date.now() };
+      if (this.state.live && !wasLive) { this.state.liveAt = Date.now(); await this.ctx.storage.setAlarm(Date.now() + LIVE_MAX_HOURS * 3600 * 1000); }
+      if (!this.state.live && wasLive) { this.state.mode = 'lyrics'; await this.ctx.storage.deleteAlarm(); }
       await this.ctx.storage.put('state', this.state);
-      this.broadcast({ t: 'state', state: this.state, now: Date.now() });
+      this.sendState();
       this.sendCount();
     }
   }

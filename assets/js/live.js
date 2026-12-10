@@ -88,7 +88,7 @@
   const show = $('show'), flash = $('flash'), canvas = $('flame'), msg = $('showMsg');
   let raf = 0;
 
-  function wantShow() { return ['solo', 'flame', 'blackout'].includes(live.mode) && connected; }
+  function wantShow() { return live.live && ['solo', 'flame', 'blackout'].includes(live.mode) && connected; }
   function updateShow() {
     const want = wantShow();
     const visible = want && joined && dismissedMode !== live.mode;
@@ -270,10 +270,30 @@
 
   /* ---------- intro ---------- */
   const seen = (() => { try { return localStorage.getItem('shav-live-intro'); } catch (e) { return 1; } })();
-  if (!seen) $('intro').hidden = false;
+  if (!seen && !D.server) $('intro').hidden = false;   // with a live server, the intro waits until the show is on
   const closeIntro = () => { $('intro').hidden = true; try { localStorage.setItem('shav-live-intro', '1'); } catch (e) {} };
   $('introGo').addEventListener('click', () => { closeIntro(); join(); });
   $('introLyrics').addEventListener('click', closeIntro);
+
+  /* ---------- show on / off air ---------- */
+  let onAir = null;
+  function setOnAir(v) {
+    if (v === onAir) return;
+    onAir = v;
+    document.body.classList.toggle('off-air', !v);
+    $('offAir').hidden = v;
+    if (v && !seen && $('intro').hidden && !introShown) { introShown = true; $('intro').hidden = false; }
+    if (!v) { $('intro').hidden = true; }
+  }
+  let introShown = false;
+  (function nextShow() {
+    const n = D.nextShow; if (!n) return;
+    const when = new Date(n.date + 'T' + (n.time || '12:00') + ':00');
+    const day = when.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+    const time = n.time ? when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    $('offNext').innerHTML = `<p class="k">Next show</p><p class="d">${esc(day)}${time ? ' · ' + esc(time) : ''}</p><p class="v">${esc(n.venue)}${n.city ? '<br><small>' + esc(n.city) + '</small>' : ''}</p>${n.notes ? `<p class="n">${esc(n.notes)}</p>` : ''}${n.tickets && /^https?:/.test(n.tickets) ? `<a class="lv-btn" href="${esc(n.tickets)}" target="_blank" rel="noopener">Get tickets</a>` : ''}`;
+    $('offNext').hidden = false;
+  })();
 
   /* ---------- live connection ---------- */
   function apply(state) {
@@ -293,7 +313,8 @@
     }
     setFollowing(following);
     document.querySelectorAll('#setlist button').forEach((b) => b.classList.toggle('playing', b.dataset.slug === live.song));
-    document.body.classList.toggle('has-live', connected && !!live.song);
+    document.body.classList.toggle('has-live', connected && live.live && !!live.song);
+    setOnAir(!!live.live);
     updateShow();
   }
 
@@ -328,7 +349,7 @@
 
   renderSetlist();
   renderSong();
-  if (D.server) connect(); else setStatus('off', 'Lyrics');
+  if (D.server) { setOnAir(false); connect(); } else setStatus('off', 'Lyrics');
   shavCount(D.server);
 })();
 

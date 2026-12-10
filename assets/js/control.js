@@ -227,7 +227,18 @@
   $('bpmDown').addEventListener('click', () => { st.bpm = Math.max(40, st.bpm - 1); push(); });
   $('bpmUp').addEventListener('click', () => { st.bpm = Math.min(240, st.bpm + 1); push(); });
 
+  /* ---- Go live / End show ---- */
+  $('lbBtn').addEventListener('click', () => {
+    if (st.live) { if (!confirm('End the show? Fans’ phones go back to the “show hasn’t started” screen.')) return; st.live = false; st.mode = 'lyrics'; }
+    else st.live = true;
+    push();
+  });
+
   function render() {
+    $('liveBar').classList.toggle('on', !!st.live);
+    $('lbTitle').textContent = st.live ? '● Show is LIVE' : 'Show is off';
+    $('lbSub').textContent = st.live ? 'Fans can follow the lyrics and join the light show.' : 'Fans see a “show hasn’t started” screen. Nothing you do below reaches them until you go live.';
+    $('lbBtn').textContent = st.live ? 'End show' : 'Go live';
     const lines = st.song ? flat(st.song) : [];
     $('cSong').textContent = st.song ? songs[st.song].title : 'Pick a song';
     $('cPrev').textContent = lines[st.line - 1] || '';
