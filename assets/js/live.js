@@ -15,6 +15,7 @@
   let offset = 0;                     // server clock - local clock (ms)
   let connected = false;
   let followTimer = null;
+  let autoScroll = (() => { try { return localStorage.getItem('shav-autoscroll') !== 'off'; } catch (e) { return true; } })();   // fan's own choice
   let wakeLock = null;
 
   const now = () => Date.now() + offset;
@@ -62,7 +63,7 @@
       el.classList.toggle('done', i < n);
     });
     const cur = document.querySelector('#lyrics .ln.now');
-    if (cur && following) cur.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
+    if (cur && following && autoScroll) cur.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
   }
 
   function setFollowing(v) {
@@ -70,9 +71,22 @@
     $('backLive').hidden = v || !connected || !live.song;
   }
   $('backLive').addEventListener('click', () => { viewing = live.song; setFollowing(true); renderSong(); });
+  // Auto-scroll on/off: the fan's own setting, remembered on this phone. Lines still light up when it's off.
+  function drawAuto() {
+    const b = $('autoBtn');
+    b.classList.toggle('on', autoScroll); b.setAttribute('aria-pressed', autoScroll ? 'true' : 'false');
+    b.textContent = autoScroll ? 'Auto-scroll on' : 'Auto-scroll off';
+  }
+  $('autoBtn').addEventListener('click', () => {
+    autoScroll = !autoScroll;
+    try { localStorage.setItem('shav-autoscroll', autoScroll ? 'on' : 'off'); } catch (e) {}
+    drawAuto();
+    if (autoScroll && connected && live.song) { clearTimeout(followTimer); if (viewing !== live.song) { viewing = live.song; renderSong(); } setFollowing(true); highlight(live.line); }
+  });
+  drawAuto();
   // If the fan scrolls on their own, stop auto-scrolling for a bit.
   ['wheel', 'touchmove'].forEach((ev) => window.addEventListener(ev, () => {
-    if (!connected || !live.song || viewing !== live.song) return;
+    if (!connected || !live.song || viewing !== live.song || !autoScroll) return;
     setFollowing(false);
     clearTimeout(followTimer);
     followTimer = setTimeout(() => { if (viewing === live.song) { setFollowing(true); highlight(live.line); } }, 8000);

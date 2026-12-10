@@ -23,6 +23,29 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { setNav(false); closeLb(); } });
   window.addEventListener('resize', () => { if (window.innerWidth > 900) setNav(false); });
 
+  // ---- Lyrics: song bar stays at the top while reading
+  const jump = document.querySelector('.song-jump');
+  if (jump && 'IntersectionObserver' in window) {
+    const index = document.getElementById('songs'), bar = jump.querySelector('.song-jump-in');
+    const chips = Object.fromEntries([...jump.querySelectorAll('[data-song]')].map((a) => [a.dataset.song, a]));
+    const sec = document.querySelector('.lyrics-sec');
+    let indexVisible = true, inLyrics = false;
+    const showBar = () => jump.classList.toggle('show', !indexVisible && inLyrics && index.getBoundingClientRect().top < 0);
+    new IntersectionObserver(([en]) => { indexVisible = en.isIntersecting; showBar(); }).observe(index);
+    new IntersectionObserver(([en]) => { inLyrics = en.isIntersecting; showBar(); }).observe(sec);
+    const setOn = (slug) => {
+      Object.entries(chips).forEach(([k, a]) => a.classList.toggle('on', k === slug));
+      const a = chips[slug]; if (a) bar.scrollTo({ left: a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' });
+    };
+    const songEls = [...document.querySelectorAll('article.song')];
+    const pick = () => {
+      const y = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr')) || 64) + 90;
+      let cur = null; songEls.forEach((el) => { if (el.getBoundingClientRect().top <= y) cur = el.id; });
+      if (cur !== pick.last) { pick.last = cur; setOn(cur); }
+    };
+    window.addEventListener('scroll', () => { showBar(); pick(); }, { passive: true }); pick();
+  }
+
   // ---- Header background on scroll
   const header = document.querySelector('.site-header');
   const onScroll = () => header?.classList.toggle('scrolled', window.scrollY > 30);

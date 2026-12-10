@@ -17,8 +17,27 @@
   const send = (o) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
   if (!D.server) { status('off', 'Not set up'); return; }
 
-  $('song').innerHTML = D.songs.map((s) => `<option value="${s.slug}">${s.title.replace(/</g, '&lt;')}${s.artist ? ' (cover)' : ''}</option>`).join('');
-  $('song').addEventListener('change', () => { if (recording && !confirm('Stop teaching this song without saving?')) { $('song').value = slug; return; } reset(); slug = $('song').value; info(); });
+  // Song order: tonight's setlist first, then everything else
+  const order = [...new Set((D.setlist || []).filter((x) => songs[x]).concat(D.songs.map((x) => x.slug)))];
+  const opts = order.map((x) => `<option value="${x}">${songs[x].title.replace(/</g, '&lt;')}${songs[x].artist ? ' (cover)' : ''}</option>`).join('');
+  const pickers = ['song', 'song2', 'songNow'];
+  pickers.forEach((id) => { $(id).innerHTML = opts; });
+  slug = order[0] || null;
+  function setSong(x) { slug = x; pickers.forEach((id) => { $(id).value = x; }); info(); labelStart(); drawMarks(); if (recording) draw(); }
+  pickers.forEach((id) => $(id).addEventListener('change', () => {
+    const v = $(id).value;
+    // During the intro (no lines tapped yet) you can still say which song it is without losing the start time
+    if (recording && line >= 0) {
+      if (!confirm('Stop teaching this song without saving?')) { $(id).value = slug; return; }
+      reset();
+    }
+    setSong(v);
+  }));
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  function labelStart() {
+    const t = slug ? songs[slug].title : '';
+    $('startBtn').textContent = src === 'video' ? `▶ “${t}” starts here` : '▶ Start song';
+  }
 
   function info() {
     const p = profiles[slug];
@@ -79,9 +98,28 @@
     document.querySelectorAll('[data-src]').forEach((x) => x.classList.toggle('on', x === b));
     $('videoBox').hidden = src !== 'video';
     $('tabBtn').hidden = !(src === 'video' && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && !/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent));
-    $('startBtn').textContent = src === 'video' ? '▶ Song starts here' : '▶ Start song';
+    $('vidSong').hidden = src !== 'video';
+    labelStart(); drawMarks();
   }));
   try { const last = JSON.parse(localStorage.getItem('shav-teach-video') || 'null'); if (last) $('vidUrl').value = last.url; } catch (e) {}
+  // Where each song starts in each concert video, so you can jump back to re-teach it
+  let curVid = null;
+  const MK = 'shav-teach-marks';
+  const getMarks = () => { try { return JSON.parse(localStorage.getItem(MK) || '{}'); } catch (e) { return {}; } };
+  const fmtT = (sec) => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, x = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+  function drawMarks() {
+    const mk = (curVid && getMarks()[curVid]) || {};
+    const list = Object.entries(mk).filter(([x]) => songs[x]).sort((a, b) => a[1] - b[1]);
+    $('marks').hidden = src !== 'video' || !list.length;
+    $('markList').innerHTML = list.map(([x, t]) => `<button type="button" data-mk="${x}" class="${x === slug ? 'on' : ''}"><b>${fmtT(t)}</b>${esc(songs[x].title)} ✓</button>`).join('');
+  }
+  $('markList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mk]'); if (!b) return;
+    if (recording) { alert('Finish or discard the song you’re teaching first.'); return; }
+    const t = ((curVid && getMarks()[curVid]) || {})[b.dataset.mk];
+    setSong(b.dataset.mk);
+    if (playerReady && t != null) { player.seekTo(Math.max(0, t - 3), true); player.playVideo(); }
+  });
   function loadYT() {
     return new Promise((res) => {
       if (window.YT && window.YT.Player) return res();
@@ -92,6 +130,7 @@
   $('vidLoad').addEventListener('click', async () => {
     const id = ytId($('vidUrl').value.trim());
     if (!id) { alert('That doesn’t look like a YouTube link.'); return; }
+    curVid = id; drawMarks();
     let startAt = 0;
     try { const last = JSON.parse(localStorage.getItem('shav-teach-video') || 'null'); if (last && last.id === id) startAt = Math.floor(last.t || 0); } catch (e) {}
     await loadYT();
@@ -105,6 +144,8 @@
   function reset() { recording = false; clearInterval(clockTimer); $('before').hidden = false; $('during').hidden = true; line = -1; offs = []; frames = []; }
   function draw() {
     const ls = songs[slug].lines;
+    $('songNow').disabled = line >= 0;
+    $('songLock').textContent = line >= 0 ? 'To change the song now, tap Discard first.' : 'Wrong song? Change it here. The start time is kept.';
     $('tSong').textContent = songs[slug].title;
     $('tPrev').textContent = ls[line - 1] || '';
     $('tCur').textContent = line < 0 ? '— intro: tap Next line when the singing starts —' : ls[line] || '';
@@ -142,9 +183,18 @@
     const heard = filled.filter((f) => f[12] > 0).length;
     send({ t: 'profile', pin, action: 'teach', slug, offsets: full, feat: heard > 10 ? L.encode(filled) : '' });
     const secs = Math.round((clock() - t0) / 1000), withSound = heard > 10;
-    reset();
+    const done = songs[slug].title;
+    let nextMsg = '';
+    if (src === 'video' && curVid) {
+      const all = getMarks(); all[curVid] = { ...(all[curVid] || {}), [slug]: t0 / 1000 };
+      try { localStorage.setItem(MK, JSON.stringify(all)); } catch (e) {}
+      // a concert video usually goes song after song: get the next one ready
+      const nx = order[order.indexOf(slug) + 1];
+      if (nx) { setSong(nx); nextMsg = ` Next up: “${songs[nx].title}”. Skip to where it starts (or pick the right song above) and press ▶.`; }
+    }
+    reset(); drawMarks();
     $('saved').hidden = false;
-    $('saved').textContent = `✓ Saved: ${tapped} of ${n} lines over ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}${withSound ? ', with the song’s sound' : ''}.`;
+    $('saved').textContent = `✓ Saved “${done}”: ${tapped} of ${n} lines over ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}${withSound ? ', with the song’s sound' : ''}.${nextMsg}`;
   });
   $('discardBtn').addEventListener('click', () => { if (confirm('Throw away this run?')) reset(); });
   $('forgetBtn').addEventListener('click', () => {
@@ -153,6 +203,6 @@
   });
 
   (async () => { try { await navigator.wakeLock?.request('screen'); } catch (e) {} })();
-  info();
+  setSong(slug);
   connect();
 })();

@@ -275,16 +275,44 @@
   let byTimeline = false, confirmed = -1;
   let songT0 = null, tmpl = null, recent = [], heardStart = false, speechOK = false;   // song clock + learned sound   // last line confirmed by a tap or by the microphone
   let profiles = {}, recSong = null, recT0 = 0, recOffs = [], lastSong = null, lastLine = -1, anchorT = 0;
+  // Pace: how fast the band is playing compared with the taught timing (1 = same). The song clock runs at this speed.
+  let pace = 1, lastSync = null;
+  const songPos = () => (Date.now() - songT0) * pace;
+  function setPos(pos, learn) {
+    const t = Date.now();
+    // re-syncing (a tap or the microphone) also tells us if the band is ahead or behind: adjust the pace a little
+    if (learn && lastSync && songT0 != null && t - lastSync.t > 6000 && pos - lastSync.pos > 4000) {
+      const m = Math.max(0.75, Math.min(1.35, (pos - lastSync.pos) / (t - lastSync.t)));
+      pace = Math.round((pace * 0.5 + m * 0.5) * 100) / 100;
+    }
+    songT0 = t - pos / pace; lastSync = { pos, t };
+    drawPace();
+  }
+  function setPace(v) {
+    const pos = songT0 != null ? songPos() : null;
+    pace = Math.max(0.7, Math.min(1.4, Math.round(v * 100) / 100));
+    if (pos != null) { songT0 = Date.now() - pos / pace; lastSync = { pos, t: Date.now() }; }
+    drawPace();
+  }
+  function drawPace() {
+    const pc = Math.round(pace * 100);
+    $('paceVal').textContent = pc + '%';
+    $('paceVal').dataset.dir = pc > 100 ? 'up' : pc < 100 ? 'down' : '';
+    $('paceNote').textContent = pc > 100 ? 'Band is ahead of the taught timing: lines move sooner.' : pc < 100 ? 'Band is behind the taught timing: lines wait longer.' : 'Same speed as when the song was taught.';
+  }
+  $('paceDown').addEventListener('click', () => setPace(pace - 0.03));
+  $('paceUp').addEventListener('click', () => setPace(pace + 0.03));
+  $('paceReset').addEventListener('click', () => setPace(1));
   function trackLine() {
     if (st.song !== lastSong) {
       saveRun(); recSong = st.song; recOffs = []; recT0 = 0;
-      songT0 = null; tmpl = null; heardStart = false;
+      songT0 = null; tmpl = null; heardStart = false; pace = 1; lastSync = null; drawPace();
       const p = profiles[st.song];
       if (p && p.sound) send({ t: 'profile', pin, action: 'sound', slug: st.song });
     } else if (st.line !== lastLine && !byTimeline && st.follow === 'auto') {
       // a tap (or the microphone) moved the line: line the song clock up with it
       const p = profiles[st.song];
-      if (p && p.start && st.line >= 0 && p.offsets[st.line] != null) songT0 = Date.now() - p.offsets[st.line];
+      if (p && p.start && st.line >= 0 && p.offsets[st.line] != null) setPos(p.offsets[st.line], songT0 != null);
     }
     else if (st.line !== lastLine) {
       if (st.follow === 'manual' && st.line === lastLine + 1) {
@@ -325,7 +353,7 @@
     try { rec.start(); listening = true; $('micBtn').textContent = 'Stop listening'; $('micState').textContent = '🎤 Listening…'; } catch (e) {}
   }
   $('micBtn').addEventListener('click', () => (listening ? stopListening() : startListening()));
-  $('startedBtn').addEventListener('click', () => { if (!st.song) return; songT0 = Date.now(); heardStart = true; confirmed = st.line; render(); });
+  $('startedBtn').addEventListener('click', () => { if (!st.song) return; lastSync = null; setPos(0); heardStart = true; confirmed = st.line; render(); });
   function matchSpeech() {
     if (st.follow !== 'auto' || !st.song || st.stage !== 'live') return;
     const lines = flat(st.song); if (!lines.length) return;
@@ -349,12 +377,12 @@
     if (songT0 == null) {
       if (loud < 3) return;
       const r = L.locate(recent, tmpl, 0, Math.min(tmpl.length, 45 * L.RATE));
-      if (r.score >= 0.82) { songT0 = Date.now() - (r.at + W) * 200; heardStart = true; confirmed = st.line; render(); }
+      if (r.score >= 0.82) { lastSync = null; setPos((r.at + W) * 200); heardStart = true; confirmed = st.line; render(); }
     } else {
-      const exp = Math.round((Date.now() - songT0) / 200) - W;
+      const exp = Math.round(songPos() / 200) - W;
       const r = L.locate(recent, tmpl, exp - 30, exp + 30);
-      if (r.score >= 0.8 && Math.abs(r.at - exp) > 5) songT0 = Date.now() - (r.at + W) * 200;
-      if (r.score >= 0.8) confirmed = Math.max(confirmed, lineAt(Date.now() - songT0));
+      if (r.score >= 0.8 && Math.abs(r.at - exp) > 5) setPos((r.at + W) * 200, true);
+      if (r.score >= 0.8) confirmed = Math.max(confirmed, lineAt(songPos()));
     }
   }
   let soundTick = 0;
@@ -367,7 +395,7 @@
     const n = flat(st.song).length;
     if (p.start && songT0 != null) {
       // taught song: lines follow the song clock (intro included)
-      const target = Math.min(n - 1, lineAt(Date.now() - songT0));
+      const target = Math.min(n - 1, lineAt(songPos()));
       if (target <= st.line) return;
       if (speechOK && !tmpl && target - confirmed > 2) return;   // without the song's sound, stay close to what was heard
       st.line = target; byTimeline = true; push();
@@ -377,8 +405,10 @@
     const o = p.offsets;
     if (st.line >= n - 1 || o[st.line + 1] == null || o[st.line] == null) return;
     if (listening && st.line - confirmed >= 2) return;   // never run more than 2 lines ahead of what was actually heard
-    if (now() - anchorT >= o[st.line + 1] - o[st.line]) { st.line++; byTimeline = true; push(); }
+    if ((now() - anchorT) * pace >= o[st.line + 1] - o[st.line]) { st.line++; byTimeline = true; push(); }
   }, 200);
+
+  drawPace();
 
   /* ---- feedback (admin reads it under each saved show) ---- */
   function showFeedback(id, items) {
