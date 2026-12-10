@@ -171,3 +171,10 @@ body.has-live .ln{color:rgba(243,239,250,.55)}
 .ct-shlist .acts button{flex:1;padding:.7rem;border-radius:10px;border:1px solid #3a2f5c;background:#16112a;font-weight:600}
 .ct-shlist .acts .del{flex:0 0 auto;color:#ff9a9a;border-color:#4a2222;background:#1a0d0d}
 @media (max-width:560px){.ct-shlist details ol{columns:1}}
+.ct-setlist button.surprise{border-style:dashed;border-color:#8b2cf5;background:#120b1f}
+.ct-setlist button.surprise.shown{border-style:solid}
+.ct-setlist button .hd{margin-left:auto;font-weight:400}
+.ct-setlist button .hd+small,.ct-setlist button .hd+em{margin-left:.4rem}
+.ct-sleditor li.hid{border-style:dashed;border-color:#8b2cf5}
+.ct-sleditor li .t small{display:block;font-size:.7rem;color:#b98cff}
+.ct-sleditor li button.on{background:#2a1846;border-color:#8b2cf5}

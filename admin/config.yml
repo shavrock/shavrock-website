@@ -1039,6 +1039,11 @@ collections:
         - songs.*.title
         display_fields:
         - songs.*.title
+      - name: hidden
+        label: 'Surprise song: hide from fans until the controller taps it'
+        widget: boolean
+        default: false
+        required: false
 - name: reviews
   label: Fan Reviews
   icon: reviews

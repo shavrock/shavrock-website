@@ -9,7 +9,7 @@ import { DurableObject } from 'cloudflare:workers';
 const MODES = new Set(['lyrics', 'solo', 'flame', 'blackout']);
 const FLASH = new Set(['classic', 'strobe', 'sparkle', 'pulse', 'wash']);
 const SLOW = new Set(['flame', 'candle', 'bigflame', 'white']);
-const DEFAULT = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], showId: null, updatedAt: 0 };
+const DEFAULT = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], hidden: [], revealed: [], showId: null, updatedAt: 0 };
 const SHOW_PIN_HOURS = 24;
 const LOCK_AFTER = 25, LOCK_WINDOW = 10 * 60 * 1000; // too many wrong PINs -> show PINs paused for 10 min
 const cors = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
@@ -36,6 +36,10 @@ function clean(s, admin) {
   // Only the admin PIN may change tonight's setlist ([] = use the website's setlist)
   // Extra / encore songs added during the show: show PIN or admin PIN
   if (Array.isArray(s.encores)) out.encores = [...new Set(s.encores.filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, 80)))].slice(0, 20);
+  const slugs = (a, n) => [...new Set(a.filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, 80)))].slice(0, n);
+  // Surprise songs: the admin marks them hidden; any controller reveals one by tapping it
+  if (admin && Array.isArray(s.hidden)) out.hidden = slugs(s.hidden, 80);
+  if (Array.isArray(s.revealed)) out.revealed = slugs(s.revealed, 80);
   if (admin && (s.showId === null || typeof s.showId === 'string')) out.showId = s.showId ? s.showId.slice(0, 40) : null;
   if (admin && Array.isArray(s.setlist)) out.setlist = s.setlist.filter((x) => typeof x === 'string' && x).slice(0, 60).map((x) => x.slice(0, 80));
   if (typeof s.song === 'string' || s.song === null) out.song = s.song ? String(s.song).slice(0, 80) : null;
@@ -209,13 +213,13 @@ export class LiveRoom extends DurableObject {
       let changed = false;
       if (m.action === 'save') {
         const id = t.toString(36) + Math.random().toString(36).slice(2, 6);
-        this.shows.unshift({ id, name: txt(m.name, 100) || 'Show', date: txt(m.date, 10), songs: songsOf(m.songs), savedAt: t, updatedAt: t });
+        this.shows.unshift({ id, name: txt(m.name, 100) || 'Show', date: txt(m.date, 10), songs: songsOf(m.songs), hidden: songsOf(m.hidden), savedAt: t, updatedAt: t });
         this.shows = this.shows.slice(0, 300);
         this.state = { ...this.state, showId: id, updatedAt: t };
         changed = true;
       } else if (m.action === 'update') {
         const x = this.shows.find((y) => y.id === m.id);
-        if (x) { if (m.name != null) x.name = txt(m.name, 100) || x.name; if (m.date != null) x.date = txt(m.date, 10); if (m.songs) x.songs = songsOf(m.songs); x.updatedAt = t; changed = true; }
+        if (x) { if (m.name != null) x.name = txt(m.name, 100) || x.name; if (m.date != null) x.date = txt(m.date, 10); if (m.songs) x.songs = songsOf(m.songs); if (m.hidden) x.hidden = songsOf(m.hidden); x.updatedAt = t; changed = true; }
       } else if (m.action === 'delete') {
         this.shows = this.shows.filter((y) => y.id !== m.id);
         if (this.state.showId === m.id) this.state = { ...this.state, showId: null, updatedAt: t };
@@ -235,8 +239,8 @@ export class LiveRoom extends DurableObject {
       if (m.action === 'new') {
         const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
         this.showPin = { pin: String(n).padStart(6, '0'), expires: Date.now() + SHOW_PIN_HOURS * 3600 * 1000 };
-        // a new show starts with no extra songs
-        this.state = { ...this.state, encores: [], updatedAt: Date.now() };
+        // a new show starts with no extra songs and every surprise song hidden again
+        this.state = { ...this.state, encores: [], revealed: [], updatedAt: Date.now() };
         await this.ctx.storage.put('state', this.state);
         this.broadcast({ t: 'state', state: this.state, now: Date.now() });
       } else if (m.action === 'clear') {

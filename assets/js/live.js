@@ -4,10 +4,10 @@
   const $ = (id) => document.getElementById(id);
   const songs = Object.fromEntries(D.songs.map((s) => [s.slug, s]));
   const siteOrder = (D.setlist.length ? D.setlist : D.songs.filter((s) => s.stanzas.length).map((s) => s.slug)).filter((s) => songs[s]);
-  let order = siteOrder;
+  let order = siteOrder.filter((x) => !(D.hidden || []).includes(x));
   const COLORS = ['#2f6bff', '#8b2cf5', '#ff2d4b', '#ff8a1f', '#ffffff', '#19c2c9'];
 
-  let live = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [] };
+  let live = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], hidden: [], revealed: [] };
   let viewing = order[0] || null;     // song shown on screen
   let following = true;               // follow the band's position
   let joined = false;                 // tapped "join the light show"
@@ -280,8 +280,11 @@
     const prevSong = live.song, prevMode = live.mode;
     const prevList = JSON.stringify(order);
     live = { ...live, ...state };
-    const base = (live.setlist && live.setlist.length ? live.setlist : siteOrder).filter((x) => songs[x]);
-    const nextOrder = base.concat((live.encores || []).filter((x) => songs[x] && !base.includes(x)));
+    const custom = live.setlist && live.setlist.length;
+    const base = (custom ? live.setlist : siteOrder).filter((x) => songs[x]);
+    const hid = new Set(custom ? (live.hidden || []) : (D.hidden || []));
+    const shown = (x) => !hid.has(x) || (live.revealed || []).includes(x) || x === live.song;   // surprise songs appear once played
+    const nextOrder = base.concat((live.encores || []).filter((x) => songs[x] && !base.includes(x))).filter(shown);
     if (JSON.stringify(nextOrder) !== prevList) { order = nextOrder; renderSetlist(); if (!songs[viewing] || (!order.includes(viewing) && viewing !== live.song)) { viewing = order[0] || null; renderSong(); } else document.querySelectorAll('#setlist button').forEach((b) => b.classList.toggle('on', b.dataset.slug === viewing)); }
     if (live.mode !== prevMode) dismissedMode = null;
     if (live.song && songs[live.song]) {

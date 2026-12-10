@@ -17,7 +17,7 @@
     $('spClear').disabled = !sp;
   }
   let ws = null, authed = false, offset = 0, best = Infinity;
-  let st = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [] };
+  let st = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], hidden: [], revealed: [] };
   let pin = (() => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } })();
 
   const status = (s, t) => { const el = $('cStatus'); el.dataset.state = s; el.querySelector('span').textContent = t; };
@@ -78,6 +78,7 @@
   $('lock').addEventListener('click', () => { pin = ''; try { localStorage.removeItem(KEY); } catch (e) {} authed = false; role = null; showPin(); });
 
   /* ---- setlist ---- */
+  let lastSig = '';
   function syncOrder() {
     const base = (st.setlist && st.setlist.length ? st.setlist : siteOrder).filter((x) => songs[x]);
     const enc = (st.encores || []).filter((x) => songs[x] && !base.includes(x));
@@ -85,10 +86,14 @@
     extras = enc;
     drawEncOptions(next);
     $('slNote').hidden = !(st.setlist && st.setlist.length);
-    if (JSON.stringify(next) === JSON.stringify(order) && $('cSetlist').childElementCount) return;
-    order = next; drawSetlist();
+    const sig = JSON.stringify([next, hiddenList(), st.revealed || [], st.song]);
+    if (sig === lastSig && $('cSetlist').childElementCount) return;
+    lastSig = sig; order = next; drawSetlist();
   }
   let extras = [];
+  const hiddenList = () => (st.setlist && st.setlist.length ? (st.hidden || []) : (D.hidden || []));
+  const isHidden = (x) => hiddenList().includes(x);
+  const isRevealed = (x) => (st.revealed || []).includes(x) || x === st.song;
   function drawEncOptions(list) {
     const rest = D.songs.filter((s) => !list.includes(s.slug));
     $('encAdd').innerHTML = '<option value="">+ Add an extra / encore song…</option>' + rest.map((s) => `<option value="${esc(s.slug)}">${esc(s.title)}${s.stanzas.length ? '' : ' (no lyrics yet)'}</option>`).join('');
@@ -100,7 +105,7 @@
     push(); syncOrder();
   });
   function drawSetlist() {
-    $('cSetlist').innerHTML = order.map((s, i) => `<button type="button" data-slug="${esc(s)}"${extras.includes(s) ? ' class="extra"' : ''}><span>${i + 1}</span>${esc(songs[s].title)}${songs[s].artist ? '<small class="cv">cover</small>' : ''}${extras.includes(s) ? '<em>extra</em><i class="rm" data-rm="' + esc(s) + '" title="Remove this extra song" role="button" aria-label="Remove">✕</i>' : songs[s].bpm ? `<small>${songs[s].bpm} bpm</small>` : ''}</button>`).join('');
+    $('cSetlist').innerHTML = order.map((s, i) => `<button type="button" data-slug="${esc(s)}" class="${extras.includes(s) ? 'extra ' : ''}${isHidden(s) ? (isRevealed(s) ? 'surprise shown' : 'surprise') : ''}"><span>${i + 1}</span>${esc(songs[s].title)}${isHidden(s) ? `<b class="hd" title="${isRevealed(s) ? 'Surprise song, now showing for fans' : 'Hidden from fans until you tap it'}">${isRevealed(s) ? '👁' : '🙈'}</b>` : ''}${songs[s].artist ? '<small class="cv">cover</small>' : ''}${extras.includes(s) ? '<em>extra</em><i class="rm" data-rm="' + esc(s) + '" title="Remove this extra song" role="button" aria-label="Remove">✕</i>' : songs[s].bpm ? `<small>${songs[s].bpm} bpm</small>` : ''}</button>`).join('');
     $('cSetlist').querySelectorAll('.rm').forEach((x) => x.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!confirm('Remove “' + songs[x.dataset.rm].title + '” from tonight’s setlist?')) return;
@@ -109,9 +114,13 @@
     }));
     $('cSetlist').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
       const s = songs[b.dataset.slug];
+      if (isHidden(s.slug) && !(st.revealed || []).includes(s.slug)) {
+        if (!confirm(`“${s.title}” is a surprise song. Start it and show it on fans’ phones now?`)) return;
+        st.revealed = (st.revealed || []).concat(s.slug);
+      }
       st.song = s.slug; st.line = -1; st.mode = 'lyrics';
       if (s.bpm) { st.bpm = s.bpm; st.beatAt = now(); }
-      push();
+      push(); syncOrder();
     }));
     render();
   }
@@ -124,34 +133,36 @@
   $('shDate').value = (D.nextShow && D.nextShow.date) || today();
   $('shName').value = (D.nextShow && D.nextShow.name) || '';
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const curHidden = () => hiddenList().filter((x) => order.includes(x));
+  const sameShow = (x) => same(x.songs, order) && same([...(x.hidden || [])].sort(), curHidden().sort());
   function drawShows() {
     const cur = shows.find((x) => x.id === st.showId);
     $('shCur').innerHTML = cur
-      ? `Now using: <strong>${esc(cur.name)}</strong> · ${fmtDate(cur.date)}${same(cur.songs, order) ? '' : ' <em class="ct-changed">(changed since saved)</em>'}`
+      ? `Now using: <strong>${esc(cur.name)}</strong> · ${fmtDate(cur.date)}${sameShow(cur) ? '' : ' <em class="ct-changed">(changed since saved)</em>'}`
       : 'Save tonight’s setlist (with any extra songs) so you have a record and can use it again.';
-    $('shUpdate').hidden = !cur || same(cur.songs, order);
+    $('shUpdate').hidden = !cur || sameShow(cur);
     $('shUpdate').textContent = cur ? `Save changes to “${cur.name}”` : '';
     $('shList').innerHTML = shows.length ? shows.map((x) => `<li${x.id === st.showId ? ' class="on"' : ''}>
       <details><summary><span class="d">${fmtDate(x.date)}</span><span class="n">${esc(x.name)}</span><span class="c">${x.songs.length} songs</span></summary>
-      <ol>${x.songs.map((sl) => `<li>${esc(songs[sl] ? songs[sl].title : sl)}</li>`).join('')}</ol>
+      <ol>${x.songs.map((sl) => `<li>${esc(songs[sl] ? songs[sl].title : sl)}${(x.hidden || []).includes(sl) ? ' 🙈' : ''}</li>`).join('')}</ol>
       <div class="acts"><button type="button" data-load="${esc(x.id)}">Use this setlist tonight</button><button type="button" data-del="${esc(x.id)}" class="del">Delete</button></div></details></li>`).join('')
       : '<li class="empty">No saved shows yet.</li>';
   }
   $('shSave').addEventListener('click', () => {
     const name = $('shName').value.trim();
     if (!name) { $('shName').focus(); return; }
-    send({ t: 'shows', pin, action: 'save', name, date: $('shDate').value, songs: order.slice() });
+    send({ t: 'shows', pin, action: 'save', name, date: $('shDate').value, songs: order.slice(), hidden: curHidden() });
   });
   $('shUpdate').addEventListener('click', () => {
     const cur = shows.find((x) => x.id === st.showId); if (!cur) return;
-    if (confirm(`Replace the saved setlist for “${cur.name}” with the one on screen now?`)) send({ t: 'shows', pin, action: 'update', id: cur.id, songs: order.slice() });
+    if (confirm(`Replace the saved setlist for “${cur.name}” with the one on screen now?`)) send({ t: 'shows', pin, action: 'update', id: cur.id, songs: order.slice(), hidden: curHidden() });
   });
   $('shList').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.load) {
       const x = shows.find((y) => y.id === b.dataset.load); if (!x) return;
       if (!confirm(`Use the setlist from “${x.name}” now? Fans’ phones will update right away.`)) return;
-      st.setlist = x.songs.filter((sl) => songs[sl]); st.encores = []; st.showId = x.id; push(); syncOrder(); drawShows();
+      st.setlist = x.songs.filter((sl) => songs[sl]); st.hidden = (x.hidden || []).filter((sl) => songs[sl]); st.revealed = []; st.encores = []; st.showId = x.id; push(); syncOrder(); drawShows();
     }
     if (b.dataset.del) {
       const x = shows.find((y) => y.id === b.dataset.del); if (!x) return;
@@ -160,9 +171,10 @@
   });
 
   /* ---- setlist editor (admin PIN only) ---- */
-  let draft = [];
+  let draft = [], draftHidden = new Set();
   function drawEditor() {
-    $('slRows').innerHTML = draft.map((s, i) => `<li><span class="t">${esc(songs[s].title)}</span>
+    $('slRows').innerHTML = draft.map((s, i) => `<li${draftHidden.has(s) ? ' class="hid"' : ''}><span class="t">${esc(songs[s].title)}${draftHidden.has(s) ? '<small>surprise · hidden until played</small>' : ''}</span>
+      <button type="button" data-a="hide" data-i="${i}" aria-label="Hide until played" title="Surprise song: hide from fans until you tap it" class="${draftHidden.has(s) ? 'on' : ''}">🙈</button>
       <button type="button" data-a="up" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>▲</button>
       <button type="button" data-a="down" data-i="${i}" aria-label="Move down" ${i < draft.length - 1 ? '' : 'disabled'}>▼</button>
       <button type="button" data-a="del" data-i="${i}" aria-label="Remove">✕</button></li>`).join('') || '<li class="empty">No songs yet. Add some below.</li>';
@@ -174,15 +186,16 @@
     const i = +b.dataset.i;
     if (b.dataset.a === 'up' && i > 0) [draft[i - 1], draft[i]] = [draft[i], draft[i - 1]];
     if (b.dataset.a === 'down' && i < draft.length - 1) [draft[i + 1], draft[i]] = [draft[i], draft[i + 1]];
-    if (b.dataset.a === 'del') draft.splice(i, 1);
+    if (b.dataset.a === 'del') { draftHidden.delete(draft[i]); draft.splice(i, 1); }
+    if (b.dataset.a === 'hide') { const x = draft[i]; draftHidden.has(x) ? draftHidden.delete(x) : draftHidden.add(x); }
     drawEditor();
   });
   $('slAdd').addEventListener('change', () => { if ($('slAdd').value) { draft.push($('slAdd').value); drawEditor(); } });
   const editing = (on) => { $('slEditor').hidden = !on; $('cSetlist').hidden = on; $('encBox').hidden = on; $('slEdit').hidden = on || role !== 'admin'; };
-  $('slEdit').addEventListener('click', () => { draft = order.slice(); drawEditor(); editing(true); });
+  $('slEdit').addEventListener('click', () => { draft = order.slice(); draftHidden = new Set(hiddenList().filter((x) => draft.includes(x))); drawEditor(); editing(true); });
   $('slCancel').addEventListener('click', () => editing(false));
-  $('slSave').addEventListener('click', () => { st.setlist = draft.slice(); st.encores = []; editing(false); push(); syncOrder(); });
-  $('slReset').addEventListener('click', () => { if (!confirm('Go back to the setlist from the website? This also clears any extra songs.')) return; st.setlist = []; st.encores = []; editing(false); push(); syncOrder(); });
+  $('slSave').addEventListener('click', () => { st.setlist = draft.slice(); st.hidden = [...draftHidden]; st.revealed = (st.revealed || []).filter((x) => draftHidden.has(x)); st.encores = []; editing(false); push(); syncOrder(); });
+  $('slReset').addEventListener('click', () => { if (!confirm('Go back to the setlist from the website? This also clears any extra songs.')) return; st.setlist = []; st.hidden = []; st.revealed = []; st.encores = []; editing(false); push(); syncOrder(); });
 
   /* ---- lines ---- */
   const step = (d) => { if (!st.song) return; const n = flat(st.song).length; st.line = Math.max(-1, Math.min(n - 1, st.line + d)); push(); };
