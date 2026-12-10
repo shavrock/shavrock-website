@@ -65,6 +65,7 @@
       if (m.t === 'showpin') showSP(m.showPin);
       if (m.t === 'shows') { shows = m.shows || []; drawShows(); }
       if (m.t === 'profiles') { profiles = m.profiles || {}; render(); }
+      if (m.t === 'profile-sound' && m.slug === st.song) { tmpl = window.ShavListen.decode(m.feat); render(); }
       if (m.t === 'feedback-list') showFeedback(m.id, m.items || []);
       if (m.t === 'count') { const k = Math.max(0, m.n - 1); $('cCount').textContent = `👥 ${k} phone${k === 1 ? '' : 's'}`; }
     };
@@ -271,10 +272,20 @@
   }));
 
   // Learned timing: while you tap lines by hand, the time between lines is recorded and kept per song (best of the last 3 runs).
-  let byTimeline = false, confirmed = -1;   // last line confirmed by a tap or by the microphone
+  let byTimeline = false, confirmed = -1;
+  let songT0 = null, tmpl = null, recent = [], heardStart = false, speechOK = false;   // song clock + learned sound   // last line confirmed by a tap or by the microphone
   let profiles = {}, recSong = null, recT0 = 0, recOffs = [], lastSong = null, lastLine = -1, anchorT = 0;
   function trackLine() {
-    if (st.song !== lastSong) { saveRun(); recSong = st.song; recOffs = []; recT0 = 0; }
+    if (st.song !== lastSong) {
+      saveRun(); recSong = st.song; recOffs = []; recT0 = 0;
+      songT0 = null; tmpl = null; heardStart = false;
+      const p = profiles[st.song];
+      if (p && p.sound) send({ t: 'profile', pin, action: 'sound', slug: st.song });
+    } else if (st.line !== lastLine && !byTimeline && st.follow === 'auto') {
+      // a tap (or the microphone) moved the line: line the song clock up with it
+      const p = profiles[st.song];
+      if (p && p.start && st.line >= 0 && p.offsets[st.line] != null) songT0 = Date.now() - p.offsets[st.line];
+    }
     else if (st.line !== lastLine) {
       if (st.follow === 'manual' && st.line === lastLine + 1) {
         if (st.line === 0) { recT0 = now(); recOffs = [0]; }
@@ -297,11 +308,13 @@
   const STOP = new Set('the a an and or but to of in on at for with is it its im i me my you your we our be am are was were this that so oh yeah na la da no not do dont can just'.split(' '));
   const words = (t) => String(t).replace(/\([^()]*\)/g, ' ').toLowerCase().normalize('NFKD').replace(/[^a-z0-9' ]+/g, ' ').replace(/'/g, '').split(/\s+/).filter(Boolean);
   const content = (t) => words(t).filter((w) => w.length > 2 && !STOP.has(w));
-  function stopListening() { listening = false; try { rec && rec.stop(); } catch (e) {} $('micBtn').textContent = 'Start listening'; $('micState').textContent = 'Microphone off'; }
-  function startListening() {
-    if (!SR) { $('micState').textContent = 'This browser can’t listen. Use Chrome on Android, or Safari on iPhone.'; return; }
+  function stopListening() { listening = false; speechOK = false; try { rec && rec.stop(); } catch (e) {} try { window.ShavListen.stop(); } catch (e) {} $('micBtn').textContent = 'Start listening'; $('micState').textContent = 'Microphone off'; }
+  async function startListening() {
+    try { await window.ShavListen.start(onSound); listening = true; } catch (e) { $('micState').textContent = 'Microphone blocked. Allow it in the browser settings.'; }
+    if (!SR) { $('micState').textContent = listening ? '🎤 Listening to the music (this browser can’t pick out words)' : 'This browser can’t listen. Use Chrome on Android, or Safari on iPhone.'; $('micBtn').textContent = listening ? 'Stop listening' : 'Start listening'; return; }
     rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = 'en-US';
     rec.onresult = (e) => {
+      speechOK = true;
       let txt = ''; for (let i = e.resultIndex; i < e.results.length; i++) txt += e.results[i][0].transcript + ' ';
       heardWords = words(txt).slice(-12);
       $('heard').textContent = heardWords.length ? '“…' + heardWords.join(' ') + '”' : '';
@@ -312,6 +325,7 @@
     try { rec.start(); listening = true; $('micBtn').textContent = 'Stop listening'; $('micState').textContent = '🎤 Listening…'; } catch (e) {}
   }
   $('micBtn').addEventListener('click', () => (listening ? stopListening() : startListening()));
+  $('startedBtn').addEventListener('click', () => { if (!st.song) return; songT0 = Date.now(); heardStart = true; confirmed = st.line; render(); });
   function matchSpeech() {
     if (st.follow !== 'auto' || !st.song || st.stage !== 'live') return;
     const lines = flat(st.song); if (!lines.length) return;
@@ -325,11 +339,42 @@
     }
     if (best >= 0 && best !== st.line && bestScore >= 0.6) { st.line = best; heardWords = []; push(); }
   }
-  // Between matches, the learned timing for the song keeps lines moving
+  // Hearing the band: compare the last 3 seconds with the song's taught recording
+  const W = 15;
+  function onSound(f) {
+    recent.push(f); if (recent.length > W) recent.shift();
+    if (recent.length < W || !tmpl || st.follow !== 'auto' || st.stage !== 'live' || !st.song) return;
+    if (++soundTick % 5) return;   // about once a second
+    const L = window.ShavListen, loud = recent.reduce((a, x) => a + x[12], 0) / W;
+    if (songT0 == null) {
+      if (loud < 3) return;
+      const r = L.locate(recent, tmpl, 0, Math.min(tmpl.length, 45 * L.RATE));
+      if (r.score >= 0.82) { songT0 = Date.now() - (r.at + W) * 200; heardStart = true; confirmed = st.line; render(); }
+    } else {
+      const exp = Math.round((Date.now() - songT0) / 200) - W;
+      const r = L.locate(recent, tmpl, exp - 30, exp + 30);
+      if (r.score >= 0.8 && Math.abs(r.at - exp) > 5) songT0 = Date.now() - (r.at + W) * 200;
+      if (r.score >= 0.8) confirmed = Math.max(confirmed, lineAt(Date.now() - songT0));
+    }
+  }
+  let soundTick = 0;
+  const lineAt = (pos) => { const o = (profiles[st.song] || {}).offsets || []; let j = -1; for (let i = 0; i < o.length; i++) if (o[i] != null && o[i] <= pos) j = i; return j; };
+
+  // Between matches, the learned timing keeps lines moving
   setInterval(() => {
-    if (st.follow !== 'auto' || st.stage !== 'live' || !st.song || st.line < 0) return;
+    if (st.follow !== 'auto' || st.stage !== 'live' || !st.song) return;
     const p = profiles[st.song]; if (!p || !p.offsets) return;
-    const o = p.offsets, n = flat(st.song).length;
+    const n = flat(st.song).length;
+    if (p.start && songT0 != null) {
+      // taught song: lines follow the song clock (intro included)
+      const target = Math.min(n - 1, lineAt(Date.now() - songT0));
+      if (target <= st.line) return;
+      if (speechOK && !tmpl && target - confirmed > 2) return;   // without the song's sound, stay close to what was heard
+      st.line = target; byTimeline = true; push();
+      return;
+    }
+    if (st.line < 0) return;
+    const o = p.offsets;
     if (st.line >= n - 1 || o[st.line + 1] == null || o[st.line] == null) return;
     if (listening && st.line - confirmed >= 2) return;   // never run more than 2 lines ahead of what was actually heard
     if (now() - anchorT >= o[st.line + 1] - o[st.line]) { st.line++; byTimeline = true; push(); }
@@ -354,9 +399,11 @@
     document.querySelectorAll('[data-follow]').forEach((b) => b.classList.toggle('on', b.dataset.follow === st.follow));
     $('autoBox').hidden = st.follow !== 'auto';
     const pr = st.song && profiles[st.song];
-    $('profInfo').textContent = !st.song ? 'Pick a song. Tap Next line for its first line; listening takes over from there.'
-      : pr ? `Learned timing for this song from ${pr.runs} run${pr.runs > 1 ? 's' : ''}: lines keep moving between matches.`
-      : 'No learned timing for this song yet. Follow it once in Manual mode (at rehearsal is fine) and Auto will learn it.';
+    $('profInfo').textContent = !st.song ? 'Pick a song. Auto starts it when it hears the intro (if taught), or tap ▶ Song started now / Next line.'
+      : pr && pr.start ? `Taught ${pr.taught}×${pr.sound ? ', knows how it sounds' : ''}. ` + (songT0 != null ? (heardStart ? '✓ Song clock running: lines follow the song.' : '✓ Song clock running.') : (pr.sound && tmpl ? 'Listening for the intro to start…' : 'Tap ▶ Song started now when the song begins.'))
+      : pr ? `Learned timing from ${pr.runs} manual run${pr.runs > 1 ? 's' : ''}. Tap Next line for the first line; it keeps moving between matches. Teach it for intro and sound.`
+      : 'Not learned yet. Teach it on the Teach page (admin), or follow it once in Manual mode.';
+    $('startedBtn').hidden = !(pr && pr.start);
     const lines = st.song ? flat(st.song) : [];
     $('cSong').textContent = st.song ? songs[st.song].title : 'Pick a song';
     $('cPrev').textContent = lines[st.line - 1] || '';

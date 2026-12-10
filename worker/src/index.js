@@ -260,21 +260,45 @@ export class LiveRoom extends DurableObject {
       return;
     }
     if (m.t === 'profile') {
-      // learned line timings for a song (from controllers stepping through it by hand)
+      // Learned song timing. Two kinds of runs:
+      //  - manual: line gaps recorded while a controller taps lines (times from the first line)
+      //  - teach: from the admin Teach page, times from the very start of the song (intro included)
+      //    plus a compact recording of what the song sounds like, used to hear when it starts.
       const role = this.role(m.pin); if (!role) return;
       const slug = String(m.slug || '').slice(0, 80);
+      const key = 'prof:' + slug;
+      const nums = (a) => (Array.isArray(a) ? a : []).slice(0, 400).map((x) => (x == null || x === '' ? null : Math.max(0, Math.round(+x || 0))));
       if (m.action === 'save' && slug && Array.isArray(m.offsets) && m.offsets.length > 2) {
-        const offs = m.offsets.slice(0, 400).map((x) => Math.max(0, Math.round(+x || 0)));
-        const key = 'prof:' + slug, p = (await this.ctx.storage.get(key)) || { runs: [] };
-        p.runs = [offs, ...p.runs].slice(0, 3); p.updatedAt = Date.now();
+        const p = (await this.ctx.storage.get(key)) || { runs: [] };
+        p.runs = [nums(m.offsets), ...(p.runs || [])].slice(0, 3); p.updatedAt = Date.now();
         await this.ctx.storage.put(key, p);
       }
-      if (m.action === 'clear' && slug && role === 'admin') await this.ctx.storage.delete('prof:' + slug);
+      if (m.action === 'teach' && role === 'admin' && slug && Array.isArray(m.offsets) && m.offsets.filter((x) => x != null).length >= 2) {
+        const p = (await this.ctx.storage.get(key)) || { runs: [] };
+        const feat = typeof m.feat === 'string' && /^[0-9]*$/.test(m.feat) ? m.feat.slice(0, 13 * 5 * 60 * 12) : '';
+        p.teach = [{ offs: nums(m.offsets), feat, at: Date.now() }, ...(p.teach || [])].slice(0, 4); p.updatedAt = Date.now();
+        await this.ctx.storage.put(key, p);
+      }
+      if (m.action === 'forget' && role === 'admin' && slug) await this.ctx.storage.delete(key);
+      if (m.action === 'clear' && slug && role === 'admin') await this.ctx.storage.delete(key);
+      if (m.action === 'sound' && slug) {
+        const p = (await this.ctx.storage.get(key)) || {};
+        const t = (p.teach || []).find((r) => r.feat);
+        ws.send(JSON.stringify({ t: 'profile-sound', slug, feat: t ? t.feat : '' }));
+        return;
+      }
+      const median = (rows, i) => { const v = rows.map((r) => r[i]).filter((x) => x != null).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
       const all = await this.ctx.storage.list({ prefix: 'prof:' });
       const out = {};
       for (const [k, p] of all) {
-        const runs = p.runs || []; const n = Math.max(...runs.map((r) => r.length), 0);
-        out[k.slice(5)] = { runs: runs.length, offsets: Array.from({ length: n }, (_, i) => { const v = runs.map((r) => r[i]).filter((x) => x != null).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; }) };
+        const teach = (p.teach || []).map((r) => r.offs), runs = p.runs || [];
+        if (teach.length) {
+          const n = Math.max(...teach.map((r) => r.length));
+          out[k.slice(5)] = { start: true, taught: teach.length, runs: runs.length, sound: (p.teach || []).some((r) => r.feat), offsets: Array.from({ length: n }, (_, i) => median(teach, i)) };
+        } else if (runs.length) {
+          const n = Math.max(...runs.map((r) => r.length));
+          out[k.slice(5)] = { start: false, taught: 0, runs: runs.length, offsets: Array.from({ length: n }, (_, i) => median(runs, i)) };
+        }
       }
       ws.send(JSON.stringify({ t: 'profiles', profiles: out }));
       return;

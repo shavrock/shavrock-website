@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ctx, renderPage, e, youtubeId } from './lib/render.mjs';
-import { renderLive, renderControl, renderStats } from './lib/live.mjs';
+import { renderLive, renderControl, renderStats, renderTeach } from './lib/live.mjs';
 
 const ROOT = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const OUT = path.join(ROOT, '_site');
@@ -96,6 +96,8 @@ fs.writeFileSync(path.join(OUT, '404.html'), renderPage({ slug: '404', title: 'P
 fs.mkdirSync(path.join(OUT, 'live', 'control'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'live', 'index.html'), renderLive({ version }));
 fs.writeFileSync(path.join(OUT, 'live', 'control', 'index.html'), renderControl({ version }));
+fs.mkdirSync(path.join(OUT, 'live', 'teach'), { recursive: true });
+fs.writeFileSync(path.join(OUT, 'live', 'teach', 'index.html'), renderTeach({ version }));
 fs.mkdirSync(path.join(OUT, 'admin', 'stats'), { recursive: true });
 fs.writeFileSync(path.join(OUT, 'admin', 'stats', 'index.html'), renderStats({ version }));
 
@@ -130,7 +132,7 @@ const siteUrl = String(ctx.settings.siteUrl || '').replace(/\/$/, '');
 if (siteUrl) {
   fs.writeFileSync(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${live.map((p) => `  <url><loc>${e(siteUrl + '/' + (p.slug ? p.slug + '/' : ''))}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
-fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nDisallow: /admin/\nDisallow: /live/control/\n${siteUrl ? `Sitemap: ${siteUrl}/sitemap.xml\n` : ''}`);
+fs.writeFileSync(path.join(OUT, 'robots.txt'), `User-agent: *\nDisallow: /admin/\nDisallow: /live/control/\nDisallow: /live/teach/\n${siteUrl ? `Sitemap: ${siteUrl}/sitemap.xml\n` : ''}`);
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 
 console.log(`Built ${live.length} pages into _site (today = ${ctx.today}, base = "${ctx.base}")`);
