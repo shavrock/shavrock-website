@@ -54,6 +54,7 @@
   }
 
   function highlight(n, smooth = true) {
+    if (live.follow === 'off') n = -1, smooth = null;           // band set "off": everyone scrolls on their own
     const lines = document.querySelectorAll('#lyrics .ln');
     lines.forEach((el) => {
       const i = +el.dataset.i;
@@ -88,7 +89,7 @@
   const show = $('show'), flash = $('flash'), canvas = $('flame'), msg = $('showMsg');
   let raf = 0;
 
-  function wantShow() { return live.live && ['solo', 'flame', 'blackout'].includes(live.mode) && connected; }
+  function wantShow() { return live.stage === 'live' && ['solo', 'flame', 'blackout'].includes(live.mode) && connected; }
   function updateShow() {
     const want = wantShow();
     const visible = want && joined && dismissedMode !== live.mode;
@@ -275,16 +276,52 @@
   $('introGo').addEventListener('click', () => { closeIntro(); join(); });
   $('introLyrics').addEventListener('click', closeIntro);
 
-  /* ---------- show on / off air ---------- */
-  let onAir = null;
-  function setOnAir(v) {
-    if (v === onAir) return;
-    onAir = v;
-    document.body.classList.toggle('off-air', !v);
-    $('offAir').hidden = v;
-    if (v && !seen && $('intro').hidden && !introShown) { introShown = true; $('intro').hidden = false; }
-    if (!v) { $('intro').hidden = true; }
+  /* ---------- show stages: off / lobby / live / ended ---------- */
+  let stage = null;
+  function setStage(v) {
+    v = v || 'off';
+    if (v === stage) return;
+    stage = v;
+    document.body.classList.toggle('off-air', v !== 'live');
+    $('offAir').hidden = v !== 'off';
+    $('lobby').hidden = v !== 'lobby';
+    $('ended').hidden = v !== 'ended';
+    const name = [live.showName, live.showDate ? new Date(live.showDate + 'T12:00:00').toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }) : ''].filter(Boolean).join(' · ');
+    $('lobbyShow').textContent = name; $('endedShow').textContent = name;
+    if ((v === 'lobby' || v === 'live') && !seen && !introShown) { introShown = true; $('intro').hidden = false; }
+    if (v === 'off' || v === 'ended') $('intro').hidden = true;
+    if (v === 'ended') { fbReady(); exitFullscreen(); }
+    window.scrollTo({ top: 0 });
   }
+  const exitFullscreen = () => { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} };
+
+  /* ---------- feedback after the show ---------- */
+  let rating = 0, sock = null;
+  const fbKey = () => 'shav-fb-' + (live.showName || '') + (live.showDate || '');
+  function fbReady() {
+    let done = false; try { done = !!localStorage.getItem(fbKey()); } catch (e) {}
+    $('fbForm').hidden = done; $('fbThanks').hidden = !done;
+    if (done) $('fbThanks').querySelector('.lv-fb-msg').hidden = true;
+  }
+  $('fbStars').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    rating = +b.dataset.n;
+    $('fbStars').querySelectorAll('button').forEach((x) => x.classList.toggle('on', +x.dataset.n <= rating));
+  });
+  $('fbForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = $('fbText').value.trim();
+    if (!rating && !text) { $('fbMsg').textContent = 'Tap the stars or write a few words first.'; return; }
+    if (!sock || sock.readyState !== 1) { $('fbMsg').textContent = 'Not connected. Try again in a moment.'; return; }
+    $('fbSend').disabled = true;
+    sock.send(JSON.stringify({ t: 'feedback', rating, text, name: $('fbName').value.trim() }));
+  });
+  function fbDone() {
+    try { localStorage.setItem(fbKey(), '1'); } catch (e) {}
+    $('fbForm').hidden = true; $('fbThanks').hidden = false;
+    setTimeout(() => { location.href = $('merchBtn').href; }, 3500);
+  }
+
   let introShown = false;
   (function nextShow() {
     const n = D.nextShow; if (!n) return;
@@ -313,8 +350,10 @@
     }
     setFollowing(following);
     document.querySelectorAll('#setlist button').forEach((b) => b.classList.toggle('playing', b.dataset.slug === live.song));
-    document.body.classList.toggle('has-live', connected && live.live && !!live.song);
-    setOnAir(!!live.live);
+    document.body.classList.toggle('has-live', connected && live.stage === 'live' && !!live.song);
+    document.body.classList.toggle('follow-off', live.follow === 'off');
+    setStage(live.stage);
+    if (live.follow === 'off') highlight(-1);
     updateShow();
   }
 
@@ -322,11 +361,12 @@
     if (!D.server) return;
     const url = D.server.replace(/^http/, 'ws') + '/ws';
     let ws, pings = {}, best = Infinity, retry = 1000, syncTimer;
+    const keep = () => { sock = ws; };
     const open = () => {
       setStatus('wait', 'Connecting…');
       try { ws = new WebSocket(url); } catch (e) { return later(); }
       ws.onopen = () => {
-        retry = 1000; connected = true; setStatus('live', 'Live');
+        keep(); retry = 1000; connected = true; setStatus('live', 'Live');
         best = Infinity;
         let n = 0; const ping = () => { if (ws.readyState !== 1) return; const id = Math.random().toString(36).slice(2); pings[id] = Date.now(); ws.send(JSON.stringify({ t: 'ping', id })); if (++n < 5) setTimeout(ping, 400); };
         ping();
@@ -339,6 +379,7 @@
           const t1 = Date.now(), rtt = t1 - pings[m.id]; delete pings[m.id];
           if (rtt < best) { best = rtt; offset = m.now + rtt / 2 - t1; }
         } else if (m.t === 'state' && m.state) apply(m.state);
+        else if (m.t === 'feedback') { if (m.ok) fbDone(); else { $('fbSend').disabled = false; $('fbMsg').textContent = 'Sorry, feedback is closed for this show.'; } }
       };
       ws.onclose = () => { connected = false; document.body.classList.remove('has-live'); clearInterval(syncTimer); setStatus('off', 'Reconnecting…'); setFollowing(true); updateShow(); later(); };
       ws.onerror = () => { try { ws.close(); } catch (e) {} };
@@ -349,7 +390,7 @@
 
   renderSetlist();
   renderSong();
-  if (D.server) { setOnAir(false); connect(); } else setStatus('off', 'Lyrics');
+  if (D.server) { setStage('off'); connect(); } else setStatus('off', 'Lyrics');
   shavCount(D.server);
 })();
 

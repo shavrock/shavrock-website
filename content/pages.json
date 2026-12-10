@@ -288,8 +288,8 @@
     },
     {
       "slug": "lyrics",
-      "title": "Live Show",
-      "navLabel": "Live Show",
+      "title": "Lyrics",
+      "navLabel": "Lyrics",
       "visible": true,
       "hideFromNav": false,
       "sections": [
@@ -299,8 +299,8 @@
           "image": "/uploads/band-photo.jpg",
           "showLogo": false,
           "eyebrow": "Shavrock",
-          "heading": "Live Show",
-          "subheading": "Follow the lyrics live and light up the room with us",
+          "heading": "Lyrics",
+          "subheading": "The words to every Shavrock song",
           "buttons": [],
           "hidden": false
         },

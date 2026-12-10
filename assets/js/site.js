@@ -1,6 +1,15 @@
 (() => {
   const body = document.body;
-  shavCount(document.currentScript?.dataset.stats || document.querySelector('script[data-stats]')?.dataset.stats);
+  const liveServer = document.currentScript?.dataset.stats || document.querySelector('script[data-stats]')?.dataset.stats;
+  shavCount(liveServer);
+  // Show the "Live Show" tab only while the band has a show open (lobby or live)
+  if (liveServer) {
+    const check = () => fetch(liveServer + '/state', { cache: 'no-store' }).then((r) => r.json()).then((j) => {
+      const on = ['lobby', 'live'].includes(j.state && j.state.stage);
+      document.querySelectorAll('.nav-live, .live-only').forEach((el) => { el.hidden = !on; });
+    }).catch(() => {});
+    check(); setInterval(() => { if (document.visibilityState === 'visible') check(); }, 60000);
+  }
 
   // ---- Hamburger menu
   const toggle = document.querySelector('.nav-toggle');

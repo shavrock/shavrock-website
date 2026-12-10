@@ -17,7 +17,7 @@
     $('spClear').disabled = !sp;
   }
   let ws = null, authed = false, offset = 0, best = Infinity;
-  let st = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], hidden: [], revealed: [] };
+  let st = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], hidden: [], revealed: [], stage: 'off', follow: 'manual' };
   let pin = (() => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } })();
 
   const status = (s, t) => { const el = $('cStatus'); el.dataset.state = s; el.querySelector('span').textContent = t; };
@@ -26,7 +26,7 @@
   if (!D.server) { $('noServer').hidden = false; status('off', 'Not set up'); return; }
 
   function send(obj) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj)); }
-  function push() { send({ t: 'set', pin, state: st }); render(); }
+  function push(extra) { trackLine(); send({ t: 'set', pin, state: st, ...(extra || {}) }); render(); }
 
   function connect() {
     status('wait', 'Connecting…');
@@ -52,6 +52,7 @@
           $('slEdit').hidden = role !== 'admin';
           $('showsBox').hidden = role !== 'admin';
           if (role === 'admin') send({ t: 'shows', pin, action: 'list' });
+          send({ t: 'profile', pin, action: 'list' });
           if (role === 'admin') showSP(m.showPin);
           $('roleNote').textContent = role === 'admin' ? 'Signed in with the admin PIN.' : (m.expires ? `Show PIN works until ${fmt(m.expires)}.` : '');
           render();
@@ -63,6 +64,8 @@
       }
       if (m.t === 'showpin') showSP(m.showPin);
       if (m.t === 'shows') { shows = m.shows || []; drawShows(); }
+      if (m.t === 'profiles') { profiles = m.profiles || {}; render(); }
+      if (m.t === 'feedback-list') showFeedback(m.id, m.items || []);
       if (m.t === 'count') { const k = Math.max(0, m.n - 1); $('cCount').textContent = `👥 ${k} phone${k === 1 ? '' : 's'}`; }
     };
     ws.onclose = () => { status('off', 'Reconnecting…'); setTimeout(connect, 2000); };
@@ -143,9 +146,9 @@
     $('shUpdate').hidden = !cur || sameShow(cur);
     $('shUpdate').textContent = cur ? `Save changes to “${cur.name}”` : '';
     $('shList').innerHTML = shows.length ? shows.map((x) => `<li${x.id === st.showId ? ' class="on"' : ''}>
-      <details><summary><span class="d">${fmtDate(x.date)}</span><span class="n">${esc(x.name)}</span><span class="c">${x.songs.length} songs</span></summary>
-      <ol>${x.songs.map((sl) => `<li>${esc(songs[sl] ? songs[sl].title : sl)}${(x.hidden || []).includes(sl) ? ' 🙈' : ''}</li>`).join('')}</ol>
-      <div class="acts"><button type="button" data-load="${esc(x.id)}">Use this setlist tonight</button><button type="button" data-del="${esc(x.id)}" class="del">Delete</button></div></details></li>`).join('')
+      <details><summary><span class="d">${fmtDate(x.date)}</span><span class="n">${esc(x.name)}</span><span class="c">${(x.played || x.songs).length} songs${x.fb ? ' · 💬 ' + x.fb : ''}</span></summary>
+      ${x.played ? '<p class="pl">Played that night:</p>' : ''}<ol>${(x.played || x.songs).map((sl) => `<li>${esc(songs[sl] ? songs[sl].title : sl)}${(x.hidden || []).includes(sl) ? ' 🙈' : ''}</li>`).join('')}</ol>
+      <div class="acts"><button type="button" data-fb="${esc(x.id)}">💬 Feedback (${x.fb || 0})</button><button type="button" data-load="${esc(x.id)}">Use this setlist tonight</button><button type="button" data-del="${esc(x.id)}" class="del">Delete</button></div></details></li>`).join('')
       : '<li class="empty">No saved shows yet.</li>';
   }
   $('shSave').addEventListener('click', () => {
@@ -159,6 +162,7 @@
   });
   $('shList').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.fb) { send({ t: 'shows', pin, action: 'feedback', id: b.dataset.fb }); return; }
     if (b.dataset.load) {
       const x = shows.find((y) => y.id === b.dataset.load); if (!x) return;
       if (!confirm(`Use the setlist from “${x.name}” now? Fans’ phones will update right away.`)) return;
@@ -227,18 +231,132 @@
   $('bpmDown').addEventListener('click', () => { st.bpm = Math.max(40, st.bpm - 1); push(); });
   $('bpmUp').addEventListener('click', () => { st.bpm = Math.min(240, st.bpm + 1); push(); });
 
-  /* ---- Go live / End show ---- */
-  $('lbBtn').addEventListener('click', () => {
-    if (st.live) { if (!confirm('End the show? Fans’ phones go back to the “show hasn’t started” screen.')) return; st.live = false; st.mode = 'lyrics'; }
-    else st.live = true;
+  /* ---- Show stages: Off -> Lobby -> Live -> Ended ---- */
+  const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const STAGE = {
+    off: { title: 'Show is off', sub: 'Fans see “No show right now”. Open the lobby when the doors open.', btn: 'Open lobby' },
+    lobby: { title: '● Lobby open', sub: 'Fans are waiting on a welcome screen. Go live when you walk on stage.', btn: 'Go live', alt: 'Close lobby' },
+    live: { title: '● Show is LIVE', sub: 'Fans can follow the lyrics and join the light show.', btn: 'End show' },
+    ended: { title: 'Show ended', sub: 'Fans see the thank-you screen and can leave feedback. Turn off when everyone’s gone.', btn: 'Turn off', alt: 'Back to live' },
+  };
+  function setStage(v) {
+    const was = st.stage || 'off';
+    let extra;
+    if (v === 'lobby' && was === 'off') {
+      const n = D.nextShow, today = todayStr();
+      const cur = shows.find((x) => x.id === st.showId);
+      const guess = (cur && cur.date === today && cur.name) || (n && n.date === today && n.name) || (n && n.name) || '';
+      const name = prompt('Name for tonight’s show (it’s saved with the setlist and fans’ feedback):', guess);
+      if (name === null) return;
+      extra = { show: { name: name.trim() || 'Show', date: today, songs: order.slice(), hidden: hiddenList().filter((x) => order.includes(x)) } };
+    }
+    if (v === 'ended') {
+      if (!confirm('End the show? Fans see the thank-you screen and the feedback form.')) return;
+      const played = order.filter((x) => !isHidden(x) || (st.revealed || []).includes(x));
+      extra = { show: { songs: played } };
+      stopListening();
+    }
+    if (v === 'off' && was === 'lobby' && !confirm('Close the lobby? Fans go back to “No show right now”.')) return;
+    st.stage = v; if (v !== 'live') st.mode = 'lyrics';
+    push(extra);
+  }
+  $('lbBtn').addEventListener('click', () => setStage({ off: 'lobby', lobby: 'live', live: 'ended', ended: 'off' }[st.stage || 'off']));
+  $('lbAlt').addEventListener('click', () => setStage({ lobby: 'off', ended: 'live' }[st.stage]));
+
+  /* ---- Lyrics follow: auto (listening) / manual / off ---- */
+  document.querySelectorAll('[data-follow]').forEach((b) => b.addEventListener('click', () => {
+    st.follow = b.dataset.follow;
+    if (st.follow !== 'auto') stopListening();
     push();
-  });
+  }));
+
+  // Learned timing: while you tap lines by hand, the time between lines is recorded and kept per song (best of the last 3 runs).
+  let byTimeline = false, confirmed = -1;   // last line confirmed by a tap or by the microphone
+  let profiles = {}, recSong = null, recT0 = 0, recOffs = [], lastSong = null, lastLine = -1, anchorT = 0;
+  function trackLine() {
+    if (st.song !== lastSong) { saveRun(); recSong = st.song; recOffs = []; recT0 = 0; }
+    else if (st.line !== lastLine) {
+      if (st.follow === 'manual' && st.line === lastLine + 1) {
+        if (st.line === 0) { recT0 = now(); recOffs = [0]; }
+        else if (recOffs.length === st.line) recOffs[st.line] = now() - recT0;
+      } else if (st.line < lastLine) recOffs.length = Math.max(0, st.line + 1);
+    }
+    if (st.song !== lastSong || st.line !== lastLine) { anchorT = now(); if (!byTimeline) confirmed = st.line; }
+    byTimeline = false;
+    lastSong = st.song; lastLine = st.line;
+  }
+  function saveRun() {
+    const n = recSong ? flat(recSong).length : 0;
+    if (n >= 3 && recOffs.length >= Math.ceil(n * 0.6)) send({ t: 'profile', pin, action: 'save', slug: recSong, offsets: recOffs });
+    recOffs = [];
+  }
+
+  // Listening: the phone's speech recognition hears the singer and moves to the line that matches best.
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, listening = false, heardWords = [];
+  const STOP = new Set('the a an and or but to of in on at for with is it its im i me my you your we our be am are was were this that so oh yeah na la da no not do dont can just'.split(' '));
+  const words = (t) => String(t).replace(/\([^()]*\)/g, ' ').toLowerCase().normalize('NFKD').replace(/[^a-z0-9' ]+/g, ' ').replace(/'/g, '').split(/\s+/).filter(Boolean);
+  const content = (t) => words(t).filter((w) => w.length > 2 && !STOP.has(w));
+  function stopListening() { listening = false; try { rec && rec.stop(); } catch (e) {} $('micBtn').textContent = 'Start listening'; $('micState').textContent = 'Microphone off'; }
+  function startListening() {
+    if (!SR) { $('micState').textContent = 'This browser can’t listen. Use Chrome on Android, or Safari on iPhone.'; return; }
+    rec = new SR(); rec.continuous = true; rec.interimResults = true; rec.lang = 'en-US';
+    rec.onresult = (e) => {
+      let txt = ''; for (let i = e.resultIndex; i < e.results.length; i++) txt += e.results[i][0].transcript + ' ';
+      heardWords = words(txt).slice(-12);
+      $('heard').textContent = heardWords.length ? '“…' + heardWords.join(' ') + '”' : '';
+      matchSpeech();
+    };
+    rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { stopListening(); $('micState').textContent = 'Microphone blocked. Allow it in the browser settings.'; } };
+    rec.onend = () => { if (listening) { try { rec.start(); } catch (e) {} } };
+    try { rec.start(); listening = true; $('micBtn').textContent = 'Stop listening'; $('micState').textContent = '🎤 Listening…'; } catch (e) {}
+  }
+  $('micBtn').addEventListener('click', () => (listening ? stopListening() : startListening()));
+  function matchSpeech() {
+    if (st.follow !== 'auto' || !st.song || st.stage !== 'live') return;
+    const lines = flat(st.song); if (!lines.length) return;
+    const heard = new Set(heardWords);
+    let best = -1, bestScore = 0;
+    for (let j = Math.max(0, st.line - 1); j <= Math.min(lines.length - 1, st.line + 3); j++) {
+      const cw = [...new Set(content(lines[j]))]; if (!cw.length) continue;
+      const hit = cw.filter((w) => heard.has(w)).length;
+      const score = hit / Math.min(4, cw.length) - (j > st.line + 1 ? 0.08 * (j - st.line - 1) : 0) - (j < st.line ? 0.15 : 0);
+      if ((hit >= 2 || (cw.length === 1 && hit === 1)) && score > bestScore) { best = j; bestScore = score; }
+    }
+    if (best >= 0 && best !== st.line && bestScore >= 0.6) { st.line = best; heardWords = []; push(); }
+  }
+  // Between matches, the learned timing for the song keeps lines moving
+  setInterval(() => {
+    if (st.follow !== 'auto' || st.stage !== 'live' || !st.song || st.line < 0) return;
+    const p = profiles[st.song]; if (!p || !p.offsets) return;
+    const o = p.offsets, n = flat(st.song).length;
+    if (st.line >= n - 1 || o[st.line + 1] == null || o[st.line] == null) return;
+    if (listening && st.line - confirmed >= 2) return;   // never run more than 2 lines ahead of what was actually heard
+    if (now() - anchorT >= o[st.line + 1] - o[st.line]) { st.line++; byTimeline = true; push(); }
+  }, 200);
+
+  /* ---- feedback (admin reads it under each saved show) ---- */
+  function showFeedback(id, items) {
+    const x = shows.find((y) => y.id === id);
+    const avg = items.filter((i) => i.rating).reduce((a, i, _, arr) => a + i.rating / arr.length, 0);
+    $('fbTitle').textContent = x ? `${x.name} · ${fmtDate(x.date)}` : 'Feedback';
+    $('fbSum').textContent = items.length ? `${items.length} response${items.length > 1 ? 's' : ''}${avg ? ' · average ' + avg.toFixed(1) + ' ★' : ''}` : 'No feedback yet.';
+    $('fbItems').innerHTML = items.slice().reverse().map((i) => `<li>${i.rating ? `<span class="st">${'★'.repeat(i.rating)}<i>${'★'.repeat(5 - i.rating)}</i></span>` : ''}${i.text ? `<p>${esc(i.text)}</p>` : ''}<small>${esc(i.name || 'Anonymous')} · ${new Date(i.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</small></li>`).join('');
+    $('fbModal').hidden = false;
+  }
+  $('fbClose').addEventListener('click', () => { $('fbModal').hidden = true; });
 
   function render() {
-    $('liveBar').classList.toggle('on', !!st.live);
-    $('lbTitle').textContent = st.live ? '● Show is LIVE' : 'Show is off';
-    $('lbSub').textContent = st.live ? 'Fans can follow the lyrics and join the light show.' : 'Fans see a “show hasn’t started” screen. Nothing you do below reaches them until you go live.';
-    $('lbBtn').textContent = st.live ? 'End show' : 'Go live';
+    const S = STAGE[st.stage || 'off'];
+    $('liveBar').dataset.stage = st.stage || 'off';
+    $('lbTitle').textContent = S.title; $('lbSub').textContent = S.sub; $('lbBtn').textContent = S.btn;
+    $('lbAlt').hidden = !S.alt; $('lbAlt').textContent = S.alt || '';
+    document.querySelectorAll('[data-follow]').forEach((b) => b.classList.toggle('on', b.dataset.follow === st.follow));
+    $('autoBox').hidden = st.follow !== 'auto';
+    const pr = st.song && profiles[st.song];
+    $('profInfo').textContent = !st.song ? 'Pick a song. Tap Next line for its first line; listening takes over from there.'
+      : pr ? `Learned timing for this song from ${pr.runs} run${pr.runs > 1 ? 's' : ''}: lines keep moving between matches.`
+      : 'No learned timing for this song yet. Follow it once in Manual mode (at rehearsal is fine) and Auto will learn it.';
     const lines = st.song ? flat(st.song) : [];
     $('cSong').textContent = st.song ? songs[st.song].title : 'Pick a song';
     $('cPrev').textContent = lines[st.line - 1] || '';

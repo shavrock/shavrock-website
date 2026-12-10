@@ -445,3 +445,8 @@ html.promo-lock{overflow:hidden}
 .credit-logo{display:block;width:34px;height:38px;background:var(--muted);-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat;transition:background .3s}
 .credit:hover{opacity:1}.credit:hover .credit-logo{background:var(--grad)}
 .song-artist{margin:-.4rem 0 .8rem;color:var(--muted);font-size:.9rem}
+/* Live Show tab (only while a show is open) */
+.nav-live[hidden],.live-only[hidden]{display:none!important}
+.nav-live a{display:inline-flex;align-items:center;gap:.45rem;color:#fff!important}
+.nav-live .live-dot{width:8px;height:8px;border-radius:50%;background:#ff2d4b;box-shadow:0 0 0 0 rgba(255,45,75,.7);animation:navLive 1.4s infinite}
+@keyframes navLive{to{box-shadow:0 0 0 8px rgba(255,45,75,0)}}

@@ -9,7 +9,9 @@ import { DurableObject } from 'cloudflare:workers';
 const MODES = new Set(['lyrics', 'solo', 'flame', 'blackout']);
 const FLASH = new Set(['classic', 'strobe', 'sparkle', 'pulse', 'wash']);
 const SLOW = new Set(['flame', 'candle', 'bigflame', 'white']);
-const DEFAULT = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], hidden: [], revealed: [], showId: null, live: false, liveAt: 0, updatedAt: 0 };
+const DEFAULT = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], hidden: [], revealed: [], showId: null, stage: 'off', follow: 'manual', liveAt: 0, updatedAt: 0 };
+const STAGES = new Set(['off', 'lobby', 'live', 'ended']);
+const FOLLOW = new Set(['auto', 'manual', 'off']);
 const LIVE_MAX_HOURS = 12; // a show left on by mistake switches itself off
 const SHOW_PIN_HOURS = 24;
 const LOCK_AFTER = 25, LOCK_WINDOW = 10 * 60 * 1000; // too many wrong PINs -> show PINs paused for 10 min
@@ -41,7 +43,9 @@ function clean(s, admin) {
   // Surprise songs: the admin marks them hidden; any controller reveals one by tapping it
   if (admin && Array.isArray(s.hidden)) out.hidden = slugs(s.hidden, 80);
   if (Array.isArray(s.revealed)) out.revealed = slugs(s.revealed, 80);
-  if (typeof s.live === 'boolean') out.live = s.live;   // Go live / End show (show PIN or admin PIN)
+  // Show stages: off -> lobby (doors open) -> live -> ended (thank-you + feedback). Show PIN or admin PIN.
+  if (STAGES.has(s.stage)) out.stage = s.stage;
+  if (FOLLOW.has(s.follow)) out.follow = s.follow;
   if (admin && (s.showId === null || typeof s.showId === 'string')) out.showId = s.showId ? s.showId.slice(0, 40) : null;
   if (admin && Array.isArray(s.setlist)) out.setlist = s.setlist.filter((x) => typeof x === 'string' && x).slice(0, 60).map((x) => x.slice(0, 80));
   if (typeof s.song === 'string' || s.song === null) out.song = s.song ? String(s.song).slice(0, 80) : null;
@@ -127,7 +131,10 @@ export class LiveRoom extends DurableObject {
 
   // Fans only get the show once it is live; controllers always get everything
   publicState() {
-    return this.state.live ? this.state : { live: false, updatedAt: this.state.updatedAt };
+    const st = this.state, x = this.shows.find((y) => y.id === st.showId);
+    const show = x ? { showName: x.name, showDate: x.date } : {};
+    if (st.stage === 'live') return { ...st, ...show, live: true };
+    return { stage: st.stage || 'off', ...(st.stage === 'off' ? {} : show), updatedAt: st.updatedAt };
   }
 
   sendState() {
@@ -138,8 +145,9 @@ export class LiveRoom extends DurableObject {
   }
 
   async alarm() {
-    if (this.state.live && Date.now() - (this.state.liveAt || 0) >= LIVE_MAX_HOURS * 3600 * 1000 - 60000) {
-      this.state = { ...this.state, live: false, mode: 'lyrics', updatedAt: Date.now() };
+    // a lobby, show or thank-you screen left on by mistake switches itself off
+    if (this.state.stage !== 'off' && Date.now() - (this.state.liveAt || 0) >= LIVE_MAX_HOURS * 3600 * 1000 - 60000) {
+      this.state = { ...this.state, stage: 'off', mode: 'lyrics', updatedAt: Date.now() };
       await this.ctx.storage.put('state', this.state);
       this.sendState();
     }
@@ -205,6 +213,11 @@ export class LiveRoom extends DurableObject {
     }
   }
 
+  tellAdminsShows() {
+    const data = JSON.stringify({ t: 'shows', shows: this.shows });
+    for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment()?.role === 'admin') { try { w.send(data); } catch (e) {} }
+  }
+
   tellAdmins() {
     const data = JSON.stringify({ t: 'showpin', showPin: this.showPinInfo() });
     for (const ws of this.ctx.getWebSockets()) if (ws.deserializeAttachment()?.role === 'admin') { try { ws.send(data); } catch (e) {} }
@@ -226,6 +239,46 @@ export class LiveRoom extends DurableObject {
       ws.send(JSON.stringify({ t: 'auth', ok: false, reason: expired ? 'expired' : this.locked() ? 'locked' : 'wrong' }));
       return;
     }
+    if (m.t === 'feedback') {
+      // fans' comments after the show, saved under tonight's show
+      const st = this.state, a = ws.deserializeAttachment() || {};
+      if (!['live', 'ended'].includes(st.stage) || !st.showId || a.fb) { ws.send(JSON.stringify({ t: 'feedback', ok: false })); return; }
+      const key = 'fb:' + st.showId;
+      const list = (await this.ctx.storage.get(key)) || [];
+      if (list.length < 3000) {
+        const rating = Math.max(0, Math.min(5, Math.round(+m.rating || 0)));
+        const text = String(m.text || '').trim().slice(0, 1200), name = String(m.name || '').trim().slice(0, 80);
+        if (rating || text) {
+          list.push({ rating, text, name, at: Date.now() });
+          await this.ctx.storage.put(key, list);
+          const x = this.shows.find((y) => y.id === st.showId); if (x) { x.fb = list.length; await this.ctx.storage.put('shows', this.shows); }
+        }
+      }
+      ws.serializeAttachment({ ...a, fb: true });
+      ws.send(JSON.stringify({ t: 'feedback', ok: true }));
+      this.tellAdminsShows();
+      return;
+    }
+    if (m.t === 'profile') {
+      // learned line timings for a song (from controllers stepping through it by hand)
+      const role = this.role(m.pin); if (!role) return;
+      const slug = String(m.slug || '').slice(0, 80);
+      if (m.action === 'save' && slug && Array.isArray(m.offsets) && m.offsets.length > 2) {
+        const offs = m.offsets.slice(0, 400).map((x) => Math.max(0, Math.round(+x || 0)));
+        const key = 'prof:' + slug, p = (await this.ctx.storage.get(key)) || { runs: [] };
+        p.runs = [offs, ...p.runs].slice(0, 3); p.updatedAt = Date.now();
+        await this.ctx.storage.put(key, p);
+      }
+      if (m.action === 'clear' && slug && role === 'admin') await this.ctx.storage.delete('prof:' + slug);
+      const all = await this.ctx.storage.list({ prefix: 'prof:' });
+      const out = {};
+      for (const [k, p] of all) {
+        const runs = p.runs || []; const n = Math.max(...runs.map((r) => r.length), 0);
+        out[k.slice(5)] = { runs: runs.length, offsets: Array.from({ length: n }, (_, i) => { const v = runs.map((r) => r[i]).filter((x) => x != null).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; }) };
+      }
+      ws.send(JSON.stringify({ t: 'profiles', profiles: out }));
+      return;
+    }
     if (m.t === 'shows') {
       // Saved setlists for every show (admin PIN only)
       if (this.role(m.pin) !== 'admin') { ws.send(JSON.stringify({ t: 'auth', ok: false, reason: 'wrong' })); return; }
@@ -242,8 +295,12 @@ export class LiveRoom extends DurableObject {
       } else if (m.action === 'update') {
         const x = this.shows.find((y) => y.id === m.id);
         if (x) { if (m.name != null) x.name = txt(m.name, 100) || x.name; if (m.date != null) x.date = txt(m.date, 10); if (m.songs) x.songs = songsOf(m.songs); if (m.hidden) x.hidden = songsOf(m.hidden); x.updatedAt = t; changed = true; }
+      } else if (m.action === 'feedback') {
+        ws.send(JSON.stringify({ t: 'feedback-list', id: m.id, items: (await this.ctx.storage.get('fb:' + m.id)) || [] }));
+        return;
       } else if (m.action === 'delete') {
         this.shows = this.shows.filter((y) => y.id !== m.id);
+        await this.ctx.storage.delete('fb:' + m.id);
         if (this.state.showId === m.id) this.state = { ...this.state, showId: null, updatedAt: t };
         changed = true;
       }
@@ -284,10 +341,34 @@ export class LiveRoom extends DurableObject {
         ws.send(JSON.stringify({ t: 'auth', ok: false, reason: sp && sp.expires <= Date.now() && this.same(m.pin, sp.pin) ? 'expired' : 'wrong' }));
         return;
       }
-      const wasLive = this.state.live;
+      const was = this.state.stage || 'off';
       this.state = { ...this.state, ...clean(m.state || {}, role === 'admin'), updatedAt: Date.now() };
-      if (this.state.live && !wasLive) { this.state.liveAt = Date.now(); await this.ctx.storage.setAlarm(Date.now() + LIVE_MAX_HOURS * 3600 * 1000); }
-      if (!this.state.live && wasLive) { this.state.mode = 'lyrics'; await this.ctx.storage.deleteAlarm(); }
+      const now = this.state.stage || 'off';
+      if (now !== was) {
+        const meta = m.show || {};
+        const txt = (x, n) => String(x || '').trim().slice(0, n);
+        const songsOf = (a) => (Array.isArray(a) ? a : []).filter((x) => typeof x === 'string' && x).slice(0, 80).map((x) => x.slice(0, 80));
+        if (now === 'lobby' && was === 'off') {
+          // opening the doors starts a show record (place + date) that the setlist and feedback are saved under
+          const cur = this.shows.find((y) => y.id === this.state.showId);
+          if (!cur || cur.date !== txt(meta.date, 10)) {
+            const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+            this.shows.unshift({ id, name: txt(meta.name, 100) || 'Show', date: txt(meta.date, 10), songs: songsOf(meta.songs), hidden: songsOf(meta.hidden), fb: 0, savedAt: Date.now(), updatedAt: Date.now() });
+            this.state.showId = id;
+          }
+        }
+        if (now === 'ended') {
+          // keep a record of what was actually played tonight
+          const cur = this.shows.find((y) => y.id === this.state.showId);
+          if (cur && Array.isArray(meta.songs) && meta.songs.length) { cur.played = songsOf(meta.songs); cur.updatedAt = Date.now(); }
+          this.state.mode = 'lyrics';
+        }
+        if (now === 'off') this.state.mode = 'lyrics';
+        this.state.liveAt = Date.now();
+        if (now === 'off') await this.ctx.storage.deleteAlarm(); else await this.ctx.storage.setAlarm(Date.now() + LIVE_MAX_HOURS * 3600 * 1000);
+        await this.ctx.storage.put('shows', this.shows);
+        this.tellAdminsShows();
+      }
       await this.ctx.storage.put('state', this.state);
       this.sendState();
       this.sendCount();
