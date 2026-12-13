@@ -116,23 +116,39 @@
     updateShow();
   }
   // The fan's own slow-song look ('' = whatever the band picked), remembered on this phone
-  const LOOKS = [['', 'Band’s pick'], ['flame', '🔥 Flame'], ['candle', '🕯️ Candle'], ['bigflame', '🔥 Big flame'], ['white', '⚪ White light']];
+  const LOOKS = [['flame', '🔥 Flame'], ['candle', '🕯️ Candle'], ['bigflame', '🔥 Big flame'], ['white', '⚪ White light']];
   let mySlow = (() => { try { return localStorage.getItem('shav-slow') || ''; } catch (e) { return ''; } })();
   if (!LOOKS.some(([k]) => k === mySlow)) mySlow = '';
+  let selfLook = null;                 // fan lit up their own phone (a calm look, never flashing)
+  const fanLightsOn = () => live.fanLights !== false;
   const slowLook = () => mySlow || live.slow;
   function drawMyFlame() {
-    $('myFlameOpts').innerHTML = LOOKS.map(([k, t]) => `<button type="button" data-look="${k}" class="${k === mySlow ? 'on' : ''}" aria-pressed="${k === mySlow}">${t}</button>`).join('');
-    $('lookBtn').textContent = (LOOKS.find(([k]) => k === mySlow) || LOOKS[0])[1] + ' ▸';
+    $('myFlameOpts').innerHTML = LOOKS.map(([k, t]) => `<button type="button" data-look="${k}" class="${k === mySlow ? 'on' : ''}" aria-pressed="${k === mySlow}">${t}</button>`).join('')
+      + (mySlow ? '<button type="button" data-look="" class="reset" title="Use the band’s pick during slow songs">↺ Band’s pick</button>' : '');
+    $('lookBtn').textContent = (LOOKS.find(([k]) => k === slowLook()) || LOOKS[0])[1] + ' ▸';
   }
   function setMySlow(k) {
     mySlow = k; try { k ? localStorage.setItem('shav-slow', k) : localStorage.removeItem('shav-slow'); } catch (e) {}
     lastMsgKey = ''; drawMyFlame(); updateShow();
   }
-  $('myFlameOpts').addEventListener('click', (e) => { const b = e.target.closest('[data-look]'); if (b) setMySlow(b.dataset.look); });
-  $('lookBtn').addEventListener('click', (e) => { e.stopPropagation(); const i = LOOKS.findIndex(([k]) => k === mySlow); setMySlow(LOOKS[(i + 1) % LOOKS.length][0]); });
+  // Tapping a look lights the phone up right away, and it's also this phone's look for the band's slow songs
+  $('myFlameOpts').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-look]'); if (!b) return;
+    if (b.dataset.look) selfLook = b.dataset.look;
+    setMySlow(b.dataset.look);
+  });
+  $('lookBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const i = LOOKS.findIndex(([k]) => k === slowLook()); const k = LOOKS[(i + 1) % LOOKS.length][0];
+    if (selfLook && !bandVis) selfLook = k;
+    setMySlow(k);
+  });
+  // keep the "Light up" bar just under the setlist while scrolling
+  const placeBar = () => document.documentElement.style.setProperty('--slh', $('setlist').offsetHeight + 'px');
+  window.addEventListener('resize', placeBar); setTimeout(placeBar, 50);
 
   // Heads-up before the light show takes over the screen, so nobody is surprised
-  let armed = false, headsTimer = 0, headsN = 0;
+  let armed = false, headsTimer = 0, headsN = 0, bandVis = false, curMode = 'lyrics', curLook = 'flame';
   function startHeads() {
     if (headsTimer) return;
     const flame = live.mode === 'flame';
@@ -157,38 +173,44 @@
     const ready = want && joined && dismissedMode !== live.mode;
     if (!want) armed = false;                       // next time the band starts it, give the heads-up again
     if (ready && !armed) startHeads(); else if (!ready && headsTimer) endHeads();
-    const visible = ready && armed;
-    $('lookBtn').hidden = live.mode !== 'flame';
+    bandVis = ready && armed;
+    if (!fanLightsOn() || noLights || bandVis) selfLook = null;   // when the band's light show takes over, the fan's own light ends
+    const own = !bandVis && !!selfLook && !headsTimer;
+    const visible = bandVis || own;
+    curMode = bandVis ? live.mode : own ? 'flame' : live.mode;
+    curLook = bandVis ? slowLook() : (selfLook || slowLook());
+    document.body.classList.toggle('fan-lights-off', !fanLightsOn());
+    $('lookBtn').hidden = curMode !== 'flame';
     show.hidden = !visible;
     $('joinPrompt').hidden = !(want && !joined);
-    show.dataset.mode = live.mode;
+    show.dataset.mode = curMode;
     document.body.classList.toggle('showing', visible);
-    msg.textContent = live.mode === 'flame' ? ({ flame: 'Raise your flame 🔥', bigflame: 'Raise your flame 🔥', candle: 'Raise your candle 🕯️', white: '' }[slowLook()] ?? '') : '';
+    msg.textContent = curMode === 'flame' ? ({ flame: 'Raise your flame 🔥', bigflame: 'Raise your flame 🔥', candle: 'Raise your candle 🕯️', white: '' }[curLook] ?? '') : '';
     // the "raise your flame" text shows for a few seconds when the look starts, then fades away
-    const msgKey = visible ? live.mode + '|' + slowLook() : '';
+    const msgKey = visible ? curMode + '|' + curLook : '';
     if (msgKey !== lastMsgKey) {
       lastMsgKey = msgKey; clearTimeout(msgTimer); msg.classList.add('on');
       if (msgKey) msgTimer = setTimeout(() => msg.classList.remove('on'), 4000);
     }
-    show.dataset.look = live.mode === 'solo' ? live.flash : live.mode === 'flame' ? slowLook() : '';
+    show.dataset.look = curMode === 'solo' ? live.flash : curMode === 'flame' ? curLook : '';
     if (visible && !raf) raf = requestAnimationFrame(tick);
     if (!visible && raf) { cancelAnimationFrame(raf); raf = 0; }
   }
 
   function tick(ts) {
     raf = requestAnimationFrame(tick);
-    if (live.mode === 'solo') {
+    if (curMode === 'solo') {
       canvas.style.display = 'none';
       drawFlash();
-    } else if (live.mode === 'flame' && slowLook() === 'white') {
+    } else if (curMode === 'flame' && curLook === 'white') {
       canvas.style.display = 'none';
       flash.style.background = '#fff';
       flash.style.opacity = 1;
-    } else if (live.mode === 'flame') {
+    } else if (curMode === 'flame') {
       flash.style.opacity = 0;
       canvas.style.display = 'block';
-      if (slowLook() === 'candle') drawCandle(ts);
-      else drawFlame(ts, slowLook() === 'bigflame' ? { scale: 1.8, base: 0.66 } : { scale: 1, base: 0.74 });
+      if (curLook === 'candle') drawCandle(ts);
+      else drawFlame(ts, curLook === 'bigflame' ? { scale: 1.8, base: 0.66 } : { scale: 1, base: 0.74 });
     } else {
       canvas.style.display = 'none';
       flash.style.opacity = 0;
@@ -344,8 +366,9 @@
   $('joinPromptBtn').addEventListener('click', join);
   $('noThanks').addEventListener('click', () => setNoLights(true));
   $('noLights').addEventListener('change', () => setNoLights($('noLights').checked));
-  $('exitShow').addEventListener('click', () => { dismissedMode = live.mode; armed = false; updateShow(); });
-  show.addEventListener('dblclick', () => { dismissedMode = live.mode; armed = false; updateShow(); });
+  const closeShow = () => { if (bandVis) { dismissedMode = live.mode; armed = false; } selfLook = null; updateShow(); };
+  $('exitShow').addEventListener('click', closeShow);
+  show.addEventListener('dblclick', closeShow);
 
   /* ---------- intro ---------- */
   const seen = (() => { try { return localStorage.getItem('shav-live-intro'); } catch (e) { return 1; } })();

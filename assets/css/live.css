@@ -339,3 +339,60 @@ body.no-lights #joinBtn{opacity:.55}
 #myFlameOpts button.on{border-color:#ff8a1f;background:rgba(255,138,31,.16);color:#fff}
 body.no-lights .lv-myflame,body.follow-off .lv-myflame{display:none}
 .lv-look{right:auto;left:1rem}
+
+/* fans' "Light up" bar: stays just under the setlist while scrolling the lyrics */
+.lv-myflame{position:sticky;top:calc(46px + var(--slh, 52px) + env(safe-area-inset-top));z-index:18;background:rgba(5,3,10,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#myFlameOpts button.reset{border-style:dashed;color:var(--muted)}
+body.fan-lights-off .lv-myflame,body.off-air .lv-myflame{display:none}
+body.follow-off .lv-myflame{display:flex}
+body.no-lights .lv-myflame{display:none}
+
+/* controller: fans' light buttons on/off */
+.ct-fanl{display:block;width:100%;margin-top:.5rem;text-align:left;border:1px solid #2a2440;border-radius:12px;padding:.6rem .8rem;background:#100d1a;font-size:.9rem}
+.ct-fanl strong{color:#7dffb0}
+.ct-fanl.off strong{color:#ff9a9a}
+.ct-fanl small{display:block;margin-top:.1rem;font-size:.72rem;color:var(--muted)}
+
+/* floating tempo: always in reach, the tempo can change during a song */
+.ct-panel{padding-bottom:6.5rem}
+.ct-fab{position:fixed;right:.75rem;bottom:calc(.75rem + env(safe-area-inset-bottom));z-index:40;display:flex;align-items:center;gap:.35rem;padding:.35rem;border-radius:999px;background:rgba(14,11,24,.94);border:1px solid #3a2f5c;box-shadow:0 8px 28px rgba(0,0,0,.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.ct-fab>button{border:0;border-radius:999px;background:#1d1830;color:#fff;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.ct-fab #bpmDown,.ct-fab #bpmUp{width:44px;height:44px;font:600 1.4rem/1 var(--body)}
+.ct-fab #tap{display:grid;place-items:center;min-width:78px;height:62px;padding:0 .7rem;background:var(--grad);line-height:1}
+.ct-fab #tap #bpm{font:700 1.55rem var(--head)}
+.ct-fab #tap small{font:600 .55rem var(--head);letter-spacing:.14em;opacity:.9;margin-top:.15rem}
+.ct-fab #tap.hit{filter:brightness(1.5);transform:scale(.95)}
+.ct-setlist button .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+
+/* controller on a phone: tighter so more fits on the screen */
+@media (max-width:640px){
+  .ct-panel{padding:.6rem .6rem 6.5rem}
+  .ct-panel h2{margin:.9rem 0 .4rem;font-size:.72rem}
+  .ct-follow{margin-bottom:.6rem}
+  .ct-looks-h{margin-bottom:.35rem;font-size:.66rem}
+  .ct-seg button{padding:.45rem .3rem;font-size:.85rem}
+  .ct-seg button small{display:none}
+  .ct-now{padding:.6rem .8rem;margin-bottom:.6rem;border-radius:12px}
+  .ct-song{font-size:1.05rem;margin-bottom:.25rem}
+  .ct-line{margin:.1rem 0;min-height:1.2em}
+  .ct-line.prev,.ct-line.next{font-size:.82rem}
+  .ct-line.cur{font-size:1.1rem}
+  .ct-big{padding:1rem .5rem;font-size:1.05rem;border-radius:14px}
+  .ct-nav+.ct-hint{display:none}
+  .ct-modes{gap:.35rem}
+  .ct-modes button{padding:.55rem .2rem;font-size:.8rem;border-radius:10px}
+  .ct-looks{margin-top:.45rem;padding:.5rem;border-radius:10px}
+  .ct-looks>div{display:flex;flex-wrap:wrap;gap:.3rem}
+  .ct-looks button{padding:.4rem .65rem;font-size:.8rem;border-radius:999px}
+  .ct-looks button small{display:none}
+  .ct-fanl{padding:.45rem .7rem;font-size:.8rem}
+  .ct-setlist{grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem}
+  .ct-setlist button{padding:.45rem .5rem;gap:.35rem;font-size:.82rem;border-radius:9px;min-height:38px}
+  .ct-setlist button span{font-size:.68rem}
+  .ct-setlist button small,.ct-setlist button small.cv{font-size:.55rem;letter-spacing:.04em}
+  .ct-setlist button .rm{width:22px;height:22px}
+  .ct-auto .ct-hint{font-size:.72rem}
+  .ct-pace button{min-height:36px;padding:.35rem .3rem;font-size:.75rem}
+  .ct-livebar{padding:.5rem .7rem;margin-bottom:.6rem;border-radius:12px;gap:.6rem}
+  .ct-livebar small{font-size:.7rem;line-height:1.3}
+}

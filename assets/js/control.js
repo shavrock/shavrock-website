@@ -17,7 +17,7 @@
     $('spClear').disabled = !sp;
   }
   let ws = null, authed = false, offset = 0, best = Infinity;
-  let st = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], hidden: [], revealed: [], stage: 'off', follow: 'manual' };
+  let st = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], hidden: [], revealed: [], stage: 'off', follow: 'manual', fanLights: true };
   let pin = (() => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } })();
 
   const status = (s, t) => { const el = $('cStatus'); el.dataset.state = s; el.querySelector('span').textContent = t; };
@@ -109,7 +109,7 @@
     push(); syncOrder();
   });
   function drawSetlist() {
-    $('cSetlist').innerHTML = order.map((s, i) => `<button type="button" data-slug="${esc(s)}" class="${extras.includes(s) ? 'extra ' : ''}${isHidden(s) ? (isRevealed(s) ? 'surprise shown' : 'surprise') : ''}"><span>${i + 1}</span>${esc(songs[s].title)}${isHidden(s) ? `<b class="hd" title="${isRevealed(s) ? 'Surprise song, now showing for fans' : 'Hidden from fans until you tap it'}">${isRevealed(s) ? '👁' : '🙈'}</b>` : ''}${songs[s].artist ? '<small class="cv">cover</small>' : ''}${extras.includes(s) ? '<em>extra</em><i class="rm" data-rm="' + esc(s) + '" title="Remove this extra song" role="button" aria-label="Remove">✕</i>' : songs[s].bpm ? `<small>${songs[s].bpm} bpm</small>` : ''}</button>`).join('');
+    $('cSetlist').innerHTML = order.map((s, i) => `<button type="button" data-slug="${esc(s)}" class="${extras.includes(s) ? 'extra ' : ''}${isHidden(s) ? (isRevealed(s) ? 'surprise shown' : 'surprise') : ''}"><span>${i + 1}</span><b class="t">${esc(songs[s].title)}</b>${isHidden(s) ? `<b class="hd" title="${isRevealed(s) ? 'Surprise song, now showing for fans' : 'Hidden from fans until you tap it'}">${isRevealed(s) ? '👁' : '🙈'}</b>` : ''}${songs[s].artist ? '<small class="cv">cover</small>' : ''}${extras.includes(s) ? '<em>extra</em><i class="rm" data-rm="' + esc(s) + '" title="Remove this extra song" role="button" aria-label="Remove">✕</i>' : songs[s].bpm ? `<small>${songs[s].bpm} bpm</small>` : ''}</button>`).join('');
     $('cSetlist').querySelectorAll('.rm').forEach((x) => x.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!confirm('Remove “' + songs[x.dataset.rm].title + '” from tonight’s setlist?')) return;
@@ -231,6 +231,8 @@
     if (taps.length >= 2) push(); else render();
   });
   $('bpmDown').addEventListener('click', () => { st.bpm = Math.max(40, st.bpm - 1); push(); });
+  // Fans' own "Light up" buttons on the lyrics page: the band can hide them (and turn off any fan-lit screens)
+  $('fanLightsBtn').addEventListener('click', () => { st.fanLights = st.fanLights === false; push(); });
   $('bpmUp').addEventListener('click', () => { st.bpm = Math.min(240, st.bpm + 1); push(); });
 
   /* ---- Show stages: Off -> Lobby -> Live -> Ended ---- */
@@ -441,6 +443,9 @@
     $('cCur').textContent = st.line < 0 ? (st.song ? '— intro (no line highlighted) —' : '') : (lines[st.line] || '');
     $('cNext').textContent = lines[st.line + 1] || (st.song && st.line >= lines.length - 1 ? '— end of song —' : '');
     $('bpm').textContent = st.bpm;
+    const fl = st.fanLights !== false;
+    $('fanLightsBtn').innerHTML = fl ? '📱 Fans’ own light buttons: <strong>Shown</strong><small>Tap to hide them and turn off fan-lit screens</small>' : '📱 Fans’ own light buttons: <strong>Hidden</strong><small>Tap to let fans light up their phones again</small>';
+    $('fanLightsBtn').classList.toggle('off', !fl); $('fanLightsBtn').setAttribute('aria-pressed', fl);
     document.querySelectorAll('#modes button').forEach((b) => b.classList.toggle('on', b.dataset.mode === st.mode));
     document.querySelectorAll('#cSetlist button').forEach((b) => b.classList.toggle('on', b.dataset.slug === st.song));
     document.querySelectorAll('[data-flash]').forEach((b) => b.classList.toggle('on', b.dataset.flash === st.flash));

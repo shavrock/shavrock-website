@@ -9,7 +9,7 @@ import { DurableObject } from 'cloudflare:workers';
 const MODES = new Set(['lyrics', 'solo', 'flame', 'blackout']);
 const FLASH = new Set(['classic', 'strobe', 'sparkle', 'pulse', 'wash']);
 const SLOW = new Set(['flame', 'candle', 'bigflame', 'white']);
-const DEFAULT = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], hidden: [], revealed: [], showId: null, stage: 'off', follow: 'manual', liveAt: 0, updatedAt: 0 };
+const DEFAULT = { song: null, line: -1, mode: 'lyrics', flash: 'classic', slow: 'flame', bpm: 120, beatAt: 0, setlist: [], encores: [], hidden: [], revealed: [], showId: null, stage: 'off', follow: 'manual', fanLights: true, liveAt: 0, updatedAt: 0 };
 const STAGES = new Set(['off', 'lobby', 'live', 'ended']);
 const FOLLOW = new Set(['auto', 'manual', 'off']);
 const LIVE_MAX_HOURS = 12; // a show left on by mistake switches itself off
@@ -46,6 +46,7 @@ function clean(s, admin) {
   // Show stages: off -> lobby (doors open) -> live -> ended (thank-you + feedback). Show PIN or admin PIN.
   if (STAGES.has(s.stage)) out.stage = s.stage;
   if (FOLLOW.has(s.follow)) out.follow = s.follow;
+  if (typeof s.fanLights === 'boolean') out.fanLights = s.fanLights;   // fans' own light buttons shown / hidden
   if (admin && (s.showId === null || typeof s.showId === 'string')) out.showId = s.showId ? s.showId.slice(0, 40) : null;
   if (admin && Array.isArray(s.setlist)) out.setlist = s.setlist.filter((x) => typeof x === 'string' && x).slice(0, 60).map((x) => x.slice(0, 80));
   if (typeof s.song === 'string' || s.song === null) out.song = s.song ? String(s.song).slice(0, 80) : null;
