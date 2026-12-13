@@ -51,7 +51,8 @@
       : (s.artist ? '<p class="lv-empty">Sing along! 🎤<br><small>Lyrics aren’t shown for this cover song.</small></p>' : '<p class="lv-empty">Lyrics coming soon.</p>')) + '<div class="lv-pad"></div>';
     const sel = document.querySelector('#setlist button.on');
     if (sel) sel.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
-    if (s.slug === live.song) highlight(live.line, false); else window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });                    // a new song always starts at the top
+    if (s.slug === live.song) highlight(live.line, false);
   }
 
   function highlight(n, smooth = true) {
@@ -64,6 +65,7 @@
     });
     const cur = document.querySelector('#lyrics .ln.now');
     if (cur && following && autoScroll) cur.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
+    else if (n < 0 && following && autoScroll && live.follow !== 'off') window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });   // back at the start of the song
   }
 
   function setFollowing(v) {

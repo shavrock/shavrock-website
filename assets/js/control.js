@@ -122,6 +122,7 @@
         if (!confirm(`“${s.title}” is a surprise song. Start it and show it on fans’ phones now?`)) return;
         st.revealed = (st.revealed || []).concat(s.slug);
       }
+      if (s.slug === st.song) lastSong = null;   // picking the same song again restarts it from the top (and its song clock)
       st.song = s.slug; st.line = -1; st.mode = 'lyrics';
       if (s.bpm) { st.bpm = s.bpm; st.beatAt = now(); }
       push(); syncOrder();
