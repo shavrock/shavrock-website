@@ -314,3 +314,4 @@ body.follow-off #backLive{display:none!important}
 .lv-prompt button small{display:block;margin-top:.25rem;font-size:.75rem;font-weight:600;opacity:.9}
 .lv-prompt .lv-prompt-no{margin-top:.5rem;padding:.7rem;background:rgba(20,16,30,.9);border:1px solid #3a2f5c;animation:none;font-size:.9rem}
 body.no-lights #joinBtn{opacity:.55}
+.lv-show-msg{opacity:0;transition:opacity 1.8s ease}.lv-show-msg.on{opacity:1;transition:opacity .4s ease}

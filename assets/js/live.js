@@ -114,6 +114,7 @@
     updateShow();
   }
   function wantShow() { return !noLights && live.stage === 'live' && ['solo', 'flame', 'blackout'].includes(live.mode) && connected; }
+  let lastMsgKey = '', msgTimer = 0;
   function updateShow() {
     const want = wantShow();
     const visible = want && joined && dismissedMode !== live.mode;
@@ -122,6 +123,12 @@
     show.dataset.mode = live.mode;
     document.body.classList.toggle('showing', visible);
     msg.textContent = live.mode === 'flame' ? ({ flame: 'Raise your flame 🔥', bigflame: 'Raise your flame 🔥', candle: 'Raise your candle 🕯️', white: '' }[live.slow] ?? '') : '';
+    // the "raise your flame" text shows for a few seconds when the look starts, then fades away
+    const msgKey = visible ? live.mode + '|' + live.slow : '';
+    if (msgKey !== lastMsgKey) {
+      lastMsgKey = msgKey; clearTimeout(msgTimer); msg.classList.add('on');
+      if (msgKey) msgTimer = setTimeout(() => msg.classList.remove('on'), 4000);
+    }
     show.dataset.look = live.mode === 'solo' ? live.flash : live.mode === 'flame' ? live.slow : '';
     if (visible && !raf) raf = requestAnimationFrame(tick);
     if (!visible && raf) { cancelAnimationFrame(raf); raf = 0; }
