@@ -113,23 +113,62 @@
     document.body.classList.toggle('no-lights', noLights);
     updateShow();
   }
+  // The fan's own slow-song look ('' = whatever the band picked), remembered on this phone
+  const LOOKS = [['', 'Band’s pick'], ['flame', '🔥 Flame'], ['candle', '🕯️ Candle'], ['bigflame', '🔥 Big flame'], ['white', '⚪ White light']];
+  let mySlow = (() => { try { return localStorage.getItem('shav-slow') || ''; } catch (e) { return ''; } })();
+  if (!LOOKS.some(([k]) => k === mySlow)) mySlow = '';
+  const slowLook = () => mySlow || live.slow;
+  function drawMyFlame() {
+    $('myFlameOpts').innerHTML = LOOKS.map(([k, t]) => `<button type="button" data-look="${k}" class="${k === mySlow ? 'on' : ''}" aria-pressed="${k === mySlow}">${t}</button>`).join('');
+    $('lookBtn').textContent = (LOOKS.find(([k]) => k === mySlow) || LOOKS[0])[1] + ' ▸';
+  }
+  function setMySlow(k) {
+    mySlow = k; try { k ? localStorage.setItem('shav-slow', k) : localStorage.removeItem('shav-slow'); } catch (e) {}
+    lastMsgKey = ''; drawMyFlame(); updateShow();
+  }
+  $('myFlameOpts').addEventListener('click', (e) => { const b = e.target.closest('[data-look]'); if (b) setMySlow(b.dataset.look); });
+  $('lookBtn').addEventListener('click', (e) => { e.stopPropagation(); const i = LOOKS.findIndex(([k]) => k === mySlow); setMySlow(LOOKS[(i + 1) % LOOKS.length][0]); });
+
+  // Heads-up before the light show takes over the screen, so nobody is surprised
+  let armed = false, headsTimer = 0, headsN = 0;
+  function startHeads() {
+    if (headsTimer) return;
+    const flame = live.mode === 'flame';
+    $('headsIcon').textContent = flame ? (slowLook() === 'candle' ? '🕯️' : '🔥') : '⚡';
+    $('headsTitle').textContent = flame ? 'Slow song light coming up' : live.mode === 'blackout' ? 'Lights going dark' : 'Light show starting';
+    $('headsSub').textContent = flame ? 'Get ready to raise your flame' : 'Hold your phone up high';
+    $('heads').classList.toggle('calm', flame || live.mode === 'blackout');
+    headsN = 3; $('headsN').textContent = headsN; $('heads').hidden = false;
+    try { navigator.vibrate?.([120, 80, 120]); } catch (e) {}
+    headsTimer = setInterval(() => {
+      headsN--; if (headsN > 0) { $('headsN').textContent = headsN; return; }
+      endHeads(); armed = true; updateShow();
+    }, 1000);
+  }
+  function endHeads() { clearInterval(headsTimer); headsTimer = 0; $('heads').hidden = true; }
+  $('headsGo').addEventListener('click', () => { endHeads(); armed = true; updateShow(); });
+  $('headsNo').addEventListener('click', () => { endHeads(); dismissedMode = live.mode; updateShow(); });
   function wantShow() { return !noLights && live.stage === 'live' && ['solo', 'flame', 'blackout'].includes(live.mode) && connected; }
   let lastMsgKey = '', msgTimer = 0;
   function updateShow() {
     const want = wantShow();
-    const visible = want && joined && dismissedMode !== live.mode;
+    const ready = want && joined && dismissedMode !== live.mode;
+    if (!want) armed = false;                       // next time the band starts it, give the heads-up again
+    if (ready && !armed) startHeads(); else if (!ready && headsTimer) endHeads();
+    const visible = ready && armed;
+    $('lookBtn').hidden = live.mode !== 'flame';
     show.hidden = !visible;
     $('joinPrompt').hidden = !(want && !joined);
     show.dataset.mode = live.mode;
     document.body.classList.toggle('showing', visible);
-    msg.textContent = live.mode === 'flame' ? ({ flame: 'Raise your flame 🔥', bigflame: 'Raise your flame 🔥', candle: 'Raise your candle 🕯️', white: '' }[live.slow] ?? '') : '';
+    msg.textContent = live.mode === 'flame' ? ({ flame: 'Raise your flame 🔥', bigflame: 'Raise your flame 🔥', candle: 'Raise your candle 🕯️', white: '' }[slowLook()] ?? '') : '';
     // the "raise your flame" text shows for a few seconds when the look starts, then fades away
-    const msgKey = visible ? live.mode + '|' + live.slow : '';
+    const msgKey = visible ? live.mode + '|' + slowLook() : '';
     if (msgKey !== lastMsgKey) {
       lastMsgKey = msgKey; clearTimeout(msgTimer); msg.classList.add('on');
       if (msgKey) msgTimer = setTimeout(() => msg.classList.remove('on'), 4000);
     }
-    show.dataset.look = live.mode === 'solo' ? live.flash : live.mode === 'flame' ? live.slow : '';
+    show.dataset.look = live.mode === 'solo' ? live.flash : live.mode === 'flame' ? slowLook() : '';
     if (visible && !raf) raf = requestAnimationFrame(tick);
     if (!visible && raf) { cancelAnimationFrame(raf); raf = 0; }
   }
@@ -139,15 +178,15 @@
     if (live.mode === 'solo') {
       canvas.style.display = 'none';
       drawFlash();
-    } else if (live.mode === 'flame' && live.slow === 'white') {
+    } else if (live.mode === 'flame' && slowLook() === 'white') {
       canvas.style.display = 'none';
       flash.style.background = '#fff';
       flash.style.opacity = 1;
     } else if (live.mode === 'flame') {
       flash.style.opacity = 0;
       canvas.style.display = 'block';
-      if (live.slow === 'candle') drawCandle(ts);
-      else drawFlame(ts, live.slow === 'bigflame' ? { scale: 1.8, base: 0.66 } : { scale: 1, base: 0.74 });
+      if (slowLook() === 'candle') drawCandle(ts);
+      else drawFlame(ts, slowLook() === 'bigflame' ? { scale: 1.8, base: 0.66 } : { scale: 1, base: 0.74 });
     } else {
       canvas.style.display = 'none';
       flash.style.opacity = 0;
@@ -282,7 +321,7 @@
   }
 
   async function join() {
-    joined = true; dismissedMode = null;
+    joined = true; dismissedMode = null; armed = true; endHeads();   // they asked for it: start right away
     try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); } catch (e) {}
     keepAwake();
     $('joinBtn').classList.add('on');
@@ -303,8 +342,8 @@
   $('joinPromptBtn').addEventListener('click', join);
   $('noThanks').addEventListener('click', () => setNoLights(true));
   $('noLights').addEventListener('change', () => setNoLights($('noLights').checked));
-  $('exitShow').addEventListener('click', () => { dismissedMode = live.mode; updateShow(); });
-  show.addEventListener('dblclick', () => { dismissedMode = live.mode; updateShow(); });
+  $('exitShow').addEventListener('click', () => { dismissedMode = live.mode; armed = false; updateShow(); });
+  show.addEventListener('dblclick', () => { dismissedMode = live.mode; armed = false; updateShow(); });
 
   /* ---------- intro ---------- */
   const seen = (() => { try { return localStorage.getItem('shav-live-intro'); } catch (e) { return 1; } })();
@@ -313,6 +352,7 @@
   $('introGo').addEventListener('click', () => { closeIntro(); join(); });
   $('introLyrics').addEventListener('click', () => { closeIntro(); setNoLights(true); });
   $('noLights').checked = noLights; document.body.classList.toggle('no-lights', noLights);
+  drawMyFlame();
 
   /* ---------- show stages: off / lobby / live / ended ---------- */
   let stage = null;
