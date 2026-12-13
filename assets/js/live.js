@@ -117,18 +117,20 @@
   }
   // The fan's own slow-song look ('' = whatever the band picked), remembered on this phone
   const LOOKS = [['flame', '🔥 Flame'], ['candle', '🕯️ Candle'], ['bigflame', '🔥 Big flame'], ['white', '⚪ White light']];
-  let mySlow = (() => { try { return localStorage.getItem('shav-slow') || ''; } catch (e) { return ''; } })();
-  if (!LOOKS.some(([k]) => k === mySlow)) mySlow = '';
+  // The fan's own change of look. It lasts only until the band picks something new (a new look, or the
+  // light show starting/stopping); then the band's choice takes over again.
+  let mySlow = '';
+  try { localStorage.removeItem('shav-slow'); } catch (e) {}
   let selfLook = null;                 // fan lit up their own phone (a calm look, never flashing)
   const fanLightsOn = () => live.fanLights !== false;
   const slowLook = () => mySlow || live.slow;
   function drawMyFlame() {
-    $('myFlameOpts').innerHTML = LOOKS.map(([k, t]) => `<button type="button" data-look="${k}" class="${k === mySlow ? 'on' : ''}" aria-pressed="${k === mySlow}">${t}</button>`).join('')
-      + (mySlow ? '<button type="button" data-look="" class="reset" title="Use the band’s pick during slow songs">↺ Band’s pick</button>' : '');
+    const on = selfLook || mySlow;
+    $('myFlameOpts').innerHTML = LOOKS.map(([k, t]) => `<button type="button" data-look="${k}" class="${k === on ? 'on' : ''}" aria-pressed="${k === on}">${t}</button>`).join('');
     $('lookBtn').textContent = (LOOKS.find(([k]) => k === slowLook()) || LOOKS[0])[1] + ' ▸';
   }
   function setMySlow(k) {
-    mySlow = k; try { k ? localStorage.setItem('shav-slow', k) : localStorage.removeItem('shav-slow'); } catch (e) {}
+    mySlow = k;
     lastMsgKey = ''; drawMyFlame(); updateShow();
   }
   // Tapping a look lights the phone up right away, and it's also this phone's look for the band's slow songs
@@ -195,6 +197,7 @@
     show.dataset.look = curMode === 'solo' ? live.flash : curMode === 'flame' ? curLook : '';
     if (visible && !raf) raf = requestAnimationFrame(tick);
     if (!visible && raf) { cancelAnimationFrame(raf); raf = 0; }
+    drawMyFlame();
   }
 
   function tick(ts) {
@@ -437,7 +440,7 @@
 
   /* ---------- live connection ---------- */
   function apply(state) {
-    const prevSong = live.song, prevMode = live.mode;
+    const prevSong = live.song, prevMode = live.mode, prevSlow = live.slow;
     const prevList = JSON.stringify(order);
     live = { ...live, ...state };
     const custom = live.setlist && live.setlist.length;
@@ -447,6 +450,8 @@
     const nextOrder = base.concat((live.encores || []).filter((x) => songs[x] && !base.includes(x))).filter(shown);
     if (JSON.stringify(nextOrder) !== prevList) { order = nextOrder; renderSetlist(); if (!songs[viewing] || (!order.includes(viewing) && viewing !== live.song)) { viewing = order[0] || null; renderSong(); } else document.querySelectorAll('#setlist button').forEach((b) => b.classList.toggle('on', b.dataset.slug === viewing)); }
     if (live.mode !== prevMode) dismissedMode = null;
+    // the band picked something new: its choice overrides the fan's earlier change of look
+    if ((live.mode !== prevMode || live.slow !== prevSlow) && mySlow) { mySlow = ''; drawMyFlame(); }
     if (live.song && songs[live.song]) {
       if (live.song !== prevSong) { if (following || !prevSong) { viewing = live.song; setFollowing(true); } renderSong(); }
       else if (viewing === live.song) highlight(live.line);
