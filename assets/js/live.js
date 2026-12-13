@@ -103,7 +103,17 @@
   const show = $('show'), flash = $('flash'), canvas = $('flame'), msg = $('showMsg');
   let raf = 0;
 
-  function wantShow() { return live.stage === 'live' && ['solo', 'flame', 'blackout'].includes(live.mode) && connected; }
+  // Phones set to "lyrics only" (flashing-lights warning) never show the light show
+  let noLights = (() => { try { return localStorage.getItem('shav-no-lights') === '1'; } catch (e) { return false; } })();
+  function setNoLights(v) {
+    noLights = !!v;
+    try { v ? localStorage.setItem('shav-no-lights', '1') : localStorage.removeItem('shav-no-lights'); } catch (e) {}
+    if (noLights) { joined = false; $('joinBtn').classList.remove('on'); }
+    $('noLights').checked = noLights;
+    document.body.classList.toggle('no-lights', noLights);
+    updateShow();
+  }
+  function wantShow() { return !noLights && live.stage === 'live' && ['solo', 'flame', 'blackout'].includes(live.mode) && connected; }
   function updateShow() {
     const want = wantShow();
     const visible = want && joined && dismissedMode !== live.mode;
@@ -276,10 +286,16 @@
   }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (joined || connected)) keepAwake(); });
   $('joinBtn').addEventListener('click', () => {
+    if (noLights) {
+      if (!confirm('The light show uses flashing lights. If you have epilepsy or are sensitive to flashing lights, please don’t turn it on.\n\nTurn the light show on for this phone?')) return;
+      setNoLights(false);
+    }
     if (joined && !wantShow()) { joined = false; $('joinBtn').classList.remove('on'); updateShow(); return; }
     join();
   });
   $('joinPromptBtn').addEventListener('click', join);
+  $('noThanks').addEventListener('click', () => setNoLights(true));
+  $('noLights').addEventListener('change', () => setNoLights($('noLights').checked));
   $('exitShow').addEventListener('click', () => { dismissedMode = live.mode; updateShow(); });
   show.addEventListener('dblclick', () => { dismissedMode = live.mode; updateShow(); });
 
@@ -288,7 +304,8 @@
   if (!seen && !D.server) $('intro').hidden = false;   // with a live server, the intro waits until the show is on
   const closeIntro = () => { $('intro').hidden = true; try { localStorage.setItem('shav-live-intro', '1'); } catch (e) {} };
   $('introGo').addEventListener('click', () => { closeIntro(); join(); });
-  $('introLyrics').addEventListener('click', closeIntro);
+  $('introLyrics').addEventListener('click', () => { closeIntro(); setNoLights(true); });
+  $('noLights').checked = noLights; document.body.classList.toggle('no-lights', noLights);
 
   /* ---------- show stages: off / lobby / live / ended ---------- */
   let stage = null;
