@@ -32,6 +32,11 @@ export default {
   },
 };
 
+// v: opened the live page · att: was there during a show (lobby or live) · ly: followed the lyrics during the show
+// ls: had the band's light show on their screen · own: lit up their own phone · lo: chose lyrics only (flashing lights)
+// back: came back to the live page on a later day, after being at a show, and read lyrics
+const LIVE_KEYS = new Set(['v', 'att', 'ly', 'ls', 'own', 'lo', 'back']);
+
 function clean(s, admin) {
   const out = {};
   if (FLASH.has(s.flash)) out.flash = s.flash;
@@ -101,8 +106,19 @@ export class LiveRoom extends DurableObject {
     const page = String(m.p || '/').replace(/[?#].*$/, '').slice(0, 120) || '/';
     let ref = '';
     try { const r = new URL(String(m.r || '')); if (!site.includes(r.origin)) ref = r.hostname.replace(/^www\./, '').slice(0, 80); } catch (e) {}
-    const isNew = !!m.n;
     const key = 'd:' + this.dayKey();
+    // Live page features: each phone reports each one at most once a day (the phone remembers what it already sent)
+    if (m.e === 'live') {
+      const k = String(m.k || '');
+      if (!LIVE_KEYS.has(k)) return ok;
+      const d = (await this.ctx.storage.get(key)) || { v: 0, u: 0, p: {}, r: {} };
+      d.l = d.l || {}; d.l[k] = (d.l[k] || 0) + 1;
+      const tot = (await this.ctx.storage.get('total')) || { v: 0, u: 0, since: this.dayKey() };
+      tot.l = tot.l || {}; tot.l[k] = (tot.l[k] || 0) + 1;
+      await this.ctx.storage.put({ [key]: d, total: tot });
+      return ok;
+    }
+    const isNew = !!m.n;
     const d = (await this.ctx.storage.get(key)) || { v: 0, u: 0, p: {}, r: {} };
     d.v++; if (isNew) d.u++;
     if (d.p[page] || Object.keys(d.p).length < 300) d.p[page] = (d.p[page] || 0) + 1;
@@ -125,7 +141,7 @@ export class LiveRoom extends DurableObject {
     for (let i = 89; i >= 0; i--) days.push(this.dayKey(t - i * 86400000));
     const uniq = [...new Set(days)];
     const got = await this.ctx.storage.get(uniq.map((d) => 'd:' + d));
-    const rows = uniq.map((d) => { const x = got.get('d:' + d) || { v: 0, u: 0, p: {}, r: {} }; return { day: d, views: x.v, visitors: x.u, pages: x.p, refs: x.r }; });
+    const rows = uniq.map((d) => { const x = got.get('d:' + d) || { v: 0, u: 0, p: {}, r: {} }; return { day: d, views: x.v, visitors: x.u, pages: x.p, refs: x.r, live: x.l || {} }; });
     const total = (await this.ctx.storage.get('total')) || { v: 0, u: 0, since: null };
     return Response.json({ ok: true, today: this.dayKey(), rows, total }, { headers: cors });
   }

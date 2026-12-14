@@ -108,7 +108,7 @@
   // Phones set to "lyrics only" (flashing-lights warning) never show the light show
   let noLights = (() => { try { return localStorage.getItem('shav-no-lights') === '1'; } catch (e) { return false; } })();
   function setNoLights(v) {
-    noLights = !!v;
+    noLights = !!v; if (noLights) window.__liveMark?.('lo');
     try { v ? localStorage.setItem('shav-no-lights', '1') : localStorage.removeItem('shav-no-lights'); } catch (e) {}
     if (noLights) { joined = false; $('joinBtn').classList.remove('on'); }
     $('noLights').checked = noLights;
@@ -136,7 +136,7 @@
   // Tapping a look lights the phone up right away, and it's also this phone's look for the band's slow songs
   $('myFlameOpts').addEventListener('click', (e) => {
     const b = e.target.closest('[data-look]'); if (!b) return;
-    if (b.dataset.look) selfLook = b.dataset.look;
+    if (b.dataset.look) { selfLook = b.dataset.look; window.__liveMark?.('own'); }
     setMySlow(b.dataset.look);
   });
   $('lookBtn').addEventListener('click', (e) => {
@@ -497,6 +497,33 @@
   }
 
   renderSetlist();
+  // ---- Live feature stats: each phone counts once a day for each feature (nothing personal is sent)
+  const today = new Date().toDateString();
+  let marks = {};
+  try { const j = JSON.parse(localStorage.getItem('shav-live-marks') || '{}'); if (j.day === today) marks = j.k || {}; } catch (e) {}
+  function liveMark(k) {
+    if (marks[k] || !D.server || navigator.webdriver || /^(localhost|127\.)/.test(location.hostname)) return;
+    marks[k] = 1;
+    try { localStorage.setItem('shav-live-marks', JSON.stringify({ day: today, k: marks })); } catch (e) {}
+    const body = JSON.stringify({ e: 'live', k });
+    try { if (!navigator.sendBeacon || !navigator.sendBeacon(D.server + '/hit', body)) fetch(D.server + '/hit', { method: 'POST', body, keepalive: true, mode: 'no-cors' }); } catch (e) {}
+  }
+  window.__liveMark = liveMark;
+  if (noLights) liveMark('lo');
+  let attendedBefore = false;
+  try { const a = localStorage.getItem('shav-attended'); attendedBefore = !!a && a !== today; } catch (e) {}
+  liveMark('v');
+  let lyricSecs = 0, laterSecs = 0, lsSecs = 0;
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    if (connected && (stage === 'live' || stage === 'lobby')) {
+      liveMark('att'); try { localStorage.setItem('shav-attended', today); } catch (e) {}
+    }
+    if (connected && stage === 'live' && !document.body.classList.contains('showing')) { lyricSecs += 5; if (lyricSecs >= 30) liveMark('ly'); }
+    if (bandVis) { lsSecs += 5; if (lsSecs >= 5) liveMark('ls'); }
+    if (attendedBefore && stage !== 'live' && stage !== 'lobby') { laterSecs += 5; if (laterSecs >= 20) liveMark('back'); }
+  }, 5000);
+
   renderSong();
   if (D.server) { setStage('off'); connect(); } else setStatus('off', 'Lyrics');
   shavCount(D.server);

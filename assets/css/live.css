@@ -396,3 +396,12 @@ body.no-lights .lv-myflame{display:none}
   .ct-livebar{padding:.5rem .7rem;margin-bottom:.6rem;border-radius:12px;gap:.6rem}
   .ct-livebar small{font-size:.7rem;line-height:1.3}
 }
+
+/* stats: live show usage */
+.st-live{margin-top:.75rem}
+.st-live li span em{font-style:normal;font-size:.75rem;color:var(--muted);margin-left:.35rem}
+.st-tablewrap{overflow-x:auto}
+.st-table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:480px}
+.st-table th{font:600 .68rem var(--head);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right;padding:.45rem .5rem;border-bottom:1px solid #2a2440}
+.st-table td{text-align:right;padding:.5rem;border-bottom:1px solid #1a1626}
+.st-table th:first-child,.st-table td:first-child{text-align:left}
